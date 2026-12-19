@@ -26,9 +26,19 @@ final class ManagerModel: ObservableObject {
             async let review = API.fetchNeedsReview()
             async let log = API.fetchAuditLog()
 
-            groups = Roster.group(employees: try await employees, entries: try await shifts, grades: try await grades)
-            needsReview = try await review
-            auditLog = try await log
+            // The roster needs students and shifts. The rest is loaded on a
+            // best-effort basis so one bad table cannot blank the dashboard.
+            let roster = try await employees
+            let clock = try await shifts
+            var missing: [String] = []
+            var gradeMap: [Int: [GradeEntry]] = [:]
+            do { gradeMap = try await grades } catch { missing.append("grades") }
+            groups = Roster.group(employees: roster, entries: clock, grades: gradeMap)
+            do { needsReview = try await review } catch { missing.append("timesheets needing review") }
+            do { auditLog = try await log } catch { missing.append("the activity log") }
+            if !missing.isEmpty, !Task.isCancelled {
+                notice = "Could not load \(missing.joined(separator: ", ")). Pull down to try again."
+            }
             hasLoaded = true
         } catch is CancellationError {
             // A refresh was interrupted; keep what is on screen.

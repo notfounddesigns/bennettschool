@@ -48,7 +48,7 @@ struct DeEntry: Equatable, Identifiable {
 }
 
 struct GradeEntry: Equatable, Identifiable {
-    let id: Int
+    let id: String   // uuid
     let date: String
     let project: String?
     let category: String?
@@ -203,7 +203,7 @@ struct DeHoursRow: Decodable {
 }
 
 struct GradeRow: Decodable {
-    let id: Int
+    let id: String
     let homebaseID: Int?
     let date: String?
     let project: String?
@@ -227,7 +227,7 @@ struct GradeRow: Decodable {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        id = try c.decode(Int.self, forKey: .id)
+        id = try c.lossyString(.id)
         homebaseID = try c.decodeIfPresent(Int.self, forKey: .homebaseID)
         date = try c.decodeIfPresent(String.self, forKey: .date)
         project = try c.decodeIfPresent(String.self, forKey: .project)
