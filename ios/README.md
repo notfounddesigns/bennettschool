@@ -16,9 +16,8 @@ as the web portal and has no third-party dependencies.
 ## Running it
 
 1. Open `BennettSchool.xcodeproj` in Xcode 16 or later.
-2. Select the `BennettSchool` target, open **Signing & Capabilities**, and pick your team.
-3. Change the bundle identifier (`com.bscdecatur.portal`) if you want a different one.
-4. Run on a simulator or device. The simulator has no camera, so punches are saved without a photo there.
+2. The signing team and bundle identifier (`com.bscdecatur.portal`) are already set in the project.
+3. Run on a simulator or device. The simulator has no camera, so punches are saved without a photo there.
 
 Minimum OS is iOS / iPadOS 17.
 
@@ -55,9 +54,30 @@ and an iPad simulator (`scripts/screenshots.sh`), uploading them as the
 `ios-screenshots` artifact. Screens are shown with made-up sample data from
 `Core/PreviewSupport.swift`; that mode is debug-only and makes no network calls.
 
+## TestFlight
+
+The `iOS TestFlight` workflow (`.github/workflows/ios-testflight.yml`) archives
+the app on a macOS runner, signs it and uploads it to App Store Connect. Run it
+by hand from the repository's **Actions** tab. No Mac is needed.
+
+One-time setup:
+
+1. Register the bundle identifier `com.bscdecatur.portal` in the Apple developer
+   portal and create an app record for it in App Store Connect.
+2. In App Store Connect, under **Users and Access → Integrations → App Store
+   Connect API**, create a Team key with the Admin role and download its `.p8` file.
+3. Add three repository secrets under **Settings → Secrets and variables → Actions**:
+   `ASC_KEY_ID`, `ASC_ISSUER_ID` and `ASC_PRIVATE_KEY` (the full contents of the
+   `.p8` file).
+
+Each run uses the workflow run number as the build number. Raise
+`MARKETING_VERSION` in the project when you start a new version.
+
 ## Before release
 
-- Add a 1024×1024 app icon to `Assets.xcassets/AppIcon`.
+- The app icon is the school monogram enlarged from `public/nav-logo.png`.
+  Replace `Assets.xcassets/AppIcon.appiconset/AppIcon.png` with a 1024×1024
+  export of the original artwork when one is available.
 - The app uses the same publishable key and client-side role check as the web
   portal. Moving both to per-user sessions with row-level security is the main
   backend change to make before public distribution.

@@ -36,9 +36,10 @@ jobs:
           set -o pipefail
           xcodebuild \
             -project BennettSchool.xcodeproj \
-            -target BennettSchool \
+            -scheme BennettSchool \
             -configuration Debug \
-            -sdk iphonesimulator \
+            -destination "generic/platform=iOS Simulator" \
+            -derivedDataPath build \
             CODE_SIGN_IDENTITY=- \
             build 2>&1 | tee "$RUNNER_TEMP/xcodebuild.log"
 
@@ -53,7 +54,7 @@ jobs:
       # Launches the debug build once per screen in its screenshot mode, which
       # shows sample data and makes no network calls (see PreviewSupport.swift).
       - name: Capture screenshots
-        run: ios/scripts/screenshots.sh ios/build/Debug-iphonesimulator/BennettSchool.app screenshots
+        run: ios/scripts/screenshots.sh ios/build/Build/Products/Debug-iphonesimulator/BennettSchool.app screenshots
 
       - name: Upload screenshots
         if: always()
