@@ -1,0 +1,264 @@
+import SwiftUI
+
+struct KioskView: View {
+    @EnvironmentObject private var appSession: AppSession
+    @Environment(\.scenePhase) private var scenePhase
+    @StateObject private var model = KioskModel()
+
+    var body: some View {
+        VStack(spacing: 0) {
+            TimelineView(.periodic(from: .now, by: 1)) { context in
+                VStack(spacing: 2) {
+                    Text(Format.time(context.date))
+                        .font(.system(size: 44, weight: .semibold, design: .serif))
+                        .foregroundStyle(Theme.cream)
+                        .monospacedDigit()
+                    Text(Format.longDate(context.date))
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.muted)
+                }
+            }
+            .padding(.top, 24)
+
+            Spacer(minLength: 16)
+
+            Group {
+                if model.restoring {
+                    ProgressView().tint(Theme.blush)
+                } else if model.locked {
+                    lockedCard
+                } else {
+                    unlockedContent
+                }
+            }
+            .frame(maxWidth: Theme.formWidth)
+            .padding(.horizontal, 24)
+
+            Spacer(minLength: 16)
+
+            if !model.locked {
+                Button {
+                    model.lock()
+                } label: {
+                    Label("Lock kiosk · \(Format.titleCase(model.manager?.name ?? ""))", systemImage: "lock")
+                        .font(.footnote)
+                        .foregroundStyle(Theme.muted)
+                        .frame(minHeight: 44)
+                }
+                .padding(.bottom, 8)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .task { await model.restoreUnlock() }
+        .onChange(of: scenePhase, initial: true) { _, phase in
+            model.setSceneActive(phase == .active)
+        }
+        .onChange(of: model.locked, initial: true) { _, locked in
+            // An unlocked kiosk must not dim or sleep between students.
+            UIApplication.shared.isIdleTimerDisabled = !locked
+        }
+        .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
+    }
+
+    // ── Locked ────────────────────────────────────────────────────────────
+
+    private var lockedCard: some View {
+        VStack(spacing: 18) {
+            VStack(alignment: .leading, spacing: 16) {
+                Label("Kiosk locked", systemImage: "lock.fill")
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(Theme.cream)
+                Text("A manager must sign in to unlock the timeclock.")
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.muted)
+
+                CredentialsForm(buttonTitle: "Unlock Kiosk") { name, password in
+                    try await model.unlock(name: name, password: password)
+                }
+            }
+            .card()
+
+            Button("Exit kiosk mode") { appSession.kioskMode = false }
+                .font(.footnote)
+                .foregroundStyle(Theme.muted)
+                .frame(minHeight: 44)
+        }
+    }
+
+    // ── Unlocked ──────────────────────────────────────────────────────────
+
+    @ViewBuilder
+    private var unlockedContent: some View {
+        switch model.step {
+        case .idle, .loading:
+            PinPad(model: model)
+        case .actions:
+            actionsCard
+        case .success:
+            resultCard(systemImage: "checkmark.circle.fill", color: Theme.sage)
+        case .failure:
+            resultCard(systemImage: "xmark.circle.fill", color: Theme.error)
+        }
+    }
+
+    private var actionsCard: some View {
+        VStack(spacing: 18) {
+            countdownBar
+
+            AvatarView(name: model.student?.name ?? "", size: 72, color: statusColor)
+            VStack(spacing: 4) {
+                Text(Format.titleCase(model.student?.name ?? ""))
+                    .font(.title2.weight(.semibold))
+                    .foregroundStyle(Theme.cream)
+                Text(model.statusLabel)
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.muted)
+            }
+
+            VStack(spacing: 12) {
+                switch model.status {
+                case .clockedOut:
+                    punchButton("Clock In", .clockIn, color: Theme.sage)
+                case .clockedIn:
+                    punchButton("Start Break", .startBreak, color: Theme.blush)
+                    punchButton("Clock Out", .clockOut, color: Theme.error)
+                case .onBreak:
+                    punchButton("End Break", .endBreak, color: Theme.sage)
+                }
+
+                Button("Cancel") { model.reset() }
+                    .buttonStyle(SecondaryButtonStyle())
+                    .disabled(model.actionLoading)
+            }
+        }
+        .card()
+    }
+
+    private var statusColor: Color {
+        switch model.status {
+        case .clockedIn: return Theme.sage
+        case .onBreak: return Theme.blush
+        case .clockedOut: return Theme.muted
+        }
+    }
+
+    private func punchButton(_ title: String, _ punch: KioskModel.Punch, color: Color) -> some View {
+        Button {
+            Task { await model.perform(punch) }
+        } label: {
+            LoadingLabel(title: title, loading: model.actionLoading)
+        }
+        .buttonStyle(PrimaryButtonStyle(color: color))
+        .disabled(model.actionLoading)
+    }
+
+    private func resultCard(systemImage: String, color: Color) -> some View {
+        VStack(spacing: 18) {
+            Image(systemName: systemImage)
+                .font(.system(size: 64))
+                .foregroundStyle(color)
+                .accessibilityHidden(true)
+            Text(model.message)
+                .font(.title3.weight(.medium))
+                .foregroundStyle(Theme.cream)
+                .multilineTextAlignment(.center)
+            countdownBar
+        }
+        .frame(maxWidth: .infinity)
+        .card()
+    }
+
+    @ViewBuilder
+    private var countdownBar: some View {
+        if let countdown = model.countdown {
+            CountdownBar(duration: countdown.duration)
+                .id(countdown.id)
+        }
+    }
+}
+
+// ── PIN pad ───────────────────────────────────────────────────────────────
+
+private struct PinPad: View {
+    @ObservedObject var model: KioskModel
+
+    var body: some View {
+        VStack(spacing: 28) {
+            Text("Enter your PIN")
+                .font(.title3.weight(.medium))
+                .foregroundStyle(Theme.cream)
+
+            HStack(spacing: 14) {
+                ForEach(0..<Config.pinLength, id: \.self) { index in
+                    Circle()
+                        .fill(index < model.pin.count ? Theme.blush : Theme.surfaceRaised)
+                        .frame(width: 16, height: 16)
+                }
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(model.pin.count) of \(Config.pinLength) digits entered")
+
+            if model.step == .loading {
+                ProgressView()
+                    .tint(Theme.blush)
+                    .frame(height: 4 * 76 + 3 * 16)
+            } else {
+                Grid(horizontalSpacing: 20, verticalSpacing: 16) {
+                    ForEach(0..<3, id: \.self) { row in
+                        GridRow {
+                            ForEach(1...3, id: \.self) { column in
+                                digitKey(row * 3 + column)
+                            }
+                        }
+                    }
+                    GridRow {
+                        Color.clear.frame(width: 76, height: 76)
+                        digitKey(0)
+                        Button {
+                            model.deleteDigit()
+                        } label: {
+                            Image(systemName: "delete.left")
+                                .font(.title2)
+                                .foregroundStyle(Theme.cream)
+                                .frame(width: 76, height: 76)
+                        }
+                        .accessibilityLabel("Delete")
+                    }
+                }
+            }
+        }
+    }
+
+    private func digitKey(_ digit: Int) -> some View {
+        Button {
+            model.appendDigit(digit)
+        } label: {
+            Text("\(digit)")
+                .font(.system(size: 30, weight: .medium))
+                .foregroundStyle(Theme.cream)
+                .frame(width: 76, height: 76)
+                .background(Theme.surface, in: Circle())
+        }
+    }
+}
+
+/// A bar that drains over `duration`, shown before the kiosk resets itself.
+private struct CountdownBar: View {
+    let duration: Double
+    @State private var remaining: CGFloat = 1
+
+    var body: some View {
+        GeometryReader { proxy in
+            Capsule()
+                .fill(Theme.blush)
+                .frame(width: proxy.size.width * remaining)
+        }
+        .frame(height: 4)
+        .frame(maxWidth: .infinity)
+        .background(Theme.surfaceRaised, in: Capsule())
+        .onAppear {
+            withAnimation(.linear(duration: duration)) { remaining = 0 }
+        }
+        .accessibilityHidden(true)
+    }
+}

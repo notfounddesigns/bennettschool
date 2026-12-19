@@ -1,0 +1,97 @@
+import SwiftUI
+
+/// Name + password form shared by portal sign-in and the kiosk unlock screen.
+struct CredentialsForm: View {
+    let buttonTitle: String
+    let submit: (_ name: String, _ password: String) async throws -> Void
+
+    @State private var name = ""
+    @State private var password = ""
+    @State private var error: String?
+    @State private var loading = false
+    @FocusState private var focus: Field?
+
+    private enum Field { case name, password }
+
+    var body: some View {
+        VStack(spacing: 14) {
+            TextField("First and last name", text: $name)
+                .textContentType(.name)
+                .textInputAutocapitalization(.words)
+                .autocorrectionDisabled()
+                .submitLabel(.next)
+                .focused($focus, equals: .name)
+                .onSubmit { focus = .password }
+                .fieldStyle()
+
+            SecureField("Password", text: $password)
+                .textContentType(.password)
+                .submitLabel(.go)
+                .focused($focus, equals: .password)
+                .onSubmit { run() }
+                .fieldStyle()
+
+            ErrorText(message: error)
+
+            Button(action: run) {
+                LoadingLabel(title: buttonTitle, loading: loading)
+            }
+            .buttonStyle(PrimaryButtonStyle())
+            .disabled(loading)
+        }
+    }
+
+    private func run() {
+        guard !loading else { return }
+        error = nil
+        loading = true
+        let enteredName = name
+        let enteredPassword = password
+        Task { @MainActor in
+            do {
+                try await submit(enteredName, enteredPassword)
+            } catch {
+                self.error = error.localizedDescription
+            }
+            password = ""
+            loading = false
+        }
+    }
+}
+
+struct LoginView: View {
+    @EnvironmentObject private var session: AppSession
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 28) {
+                Image("Logo")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(maxWidth: 260)
+                    .accessibilityLabel("Bennett Cosmetology School")
+
+                VStack(alignment: .leading, spacing: 18) {
+                    Text("Student Portal")
+                        .font(.title2.weight(.semibold))
+                        .foregroundStyle(Theme.cream)
+
+                    CredentialsForm(buttonTitle: "Sign In") { name, password in
+                        try await session.signIn(name: name, password: password)
+                    }
+                }
+                .card()
+
+                Button("Use this device as the timeclock kiosk") {
+                    session.kioskMode = true
+                }
+                .font(.footnote)
+                .foregroundStyle(Theme.muted)
+            }
+            .frame(maxWidth: Theme.formWidth)
+            .padding(24)
+            .frame(maxWidth: .infinity)
+        }
+        .scrollDismissesKeyboard(.interactively)
+    }
+}
