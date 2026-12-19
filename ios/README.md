@@ -15,7 +15,7 @@ as the web portal and has no third-party dependencies.
 
 ## Running it
 
-1. Open `BennettSchool.xcodeproj` in Xcode 16 or later.
+1. Open `BennettSchool.xcodeproj` in Xcode 26 or later.
 2. The signing team and bundle identifier (`com.bscdecatur.portal`) are already set in the project.
 3. Run on a simulator or device. The simulator has no camera, so punches are saved without a photo there.
 
