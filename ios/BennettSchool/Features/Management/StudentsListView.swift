@@ -96,13 +96,10 @@ private struct StudentRow: View {
                 Text(Format.titleCase(group.name))
                     .font(.body.weight(.medium))
                     .foregroundStyle(Theme.cream)
-                HStack(spacing: 6) {
-                    Text(group.status.label)
-                        .foregroundStyle(group.status.color)
-                    Text("· \(Format.hours(group.percentComplete, precision: 0))% complete")
-                        .foregroundStyle(Theme.muted)
-                }
-                .font(.footnote)
+                (Text(group.status.label).foregroundColor(group.status.color)
+                    + Text(" · \(Format.hours(group.percentComplete, precision: 0))%").foregroundColor(Theme.muted))
+                    .font(.footnote)
+                    .lineLimit(1)
             }
 
             Spacer(minLength: 8)

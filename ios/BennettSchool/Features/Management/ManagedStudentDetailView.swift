@@ -195,11 +195,15 @@ private struct ShiftRow: View {
                 Text(Format.simpleDate(entry.date))
                     .font(.body.weight(.medium))
                     .foregroundStyle(Theme.cream)
-                Text("\(Format.punchTime(entry.clockIn)) – \(Format.punchTime(entry.clockOut))")
+                Text(entry.clockOut == nil
+                     ? "In at \(Format.punchTime(entry.clockIn)), not clocked out"
+                     : "\(Format.punchTime(entry.clockIn)) – \(Format.punchTime(entry.clockOut))")
                     .font(.footnote)
                     .foregroundStyle(Theme.muted)
                 if entry.breakStart != nil {
-                    Text("Break \(Format.punchTime(entry.breakStart)) – \(Format.punchTime(entry.breakEnd))")
+                    Text(entry.breakEnd == nil
+                         ? "On break since \(Format.punchTime(entry.breakStart))"
+                         : "Break \(Format.punchTime(entry.breakStart)) – \(Format.punchTime(entry.breakEnd))")
                         .font(.footnote)
                         .foregroundStyle(Theme.muted)
                 }
