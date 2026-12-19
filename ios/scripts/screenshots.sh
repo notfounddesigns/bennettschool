@@ -46,7 +46,7 @@ capture() {
   xcrun simctl delete "$udid"
 }
 
-capture iphone "$(pick_device "iPhone 16" "iPhone 17" "iPhone 15")"
-capture ipad "$(pick_device "iPad Pro 11-inch (M4)" "iPad Air 11-inch (M3)" "iPad Air 11-inch (M2)" "iPad (10th generation)")"
+capture iphone "$(pick_device "iPhone 17" "iPhone 16" "iPhone 15")"
+capture ipad "$(pick_device "iPad Pro 11-inch (M5)" "iPad Pro 11-inch (M4)" "iPad Air 11-inch (M3)" "iPad Air 11-inch (M2)" "iPad (10th generation)")"
 
 ls -l "$OUT"

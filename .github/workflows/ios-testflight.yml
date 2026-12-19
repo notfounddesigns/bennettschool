@@ -16,7 +16,7 @@ permissions:
 jobs:
   testflight:
     name: Archive and upload to TestFlight
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 30
     env:
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
@@ -43,6 +43,16 @@ jobs:
           printf '%s\n' "$ASC_PRIVATE_KEY" > "$key"
           chmod 600 "$key"
           echo "ASC_KEY_PATH=$key" >> "$GITHUB_ENV"
+
+      # App Store Connect only accepts builds made with the iOS 26 SDK or later.
+      - name: Select Xcode 26
+        run: |
+          xcode="$(ls -d /Applications/Xcode_26*.app | grep -vi beta | sort -V | tail -1)"
+          if [ -z "$xcode" ]; then
+            echo "::error::No Xcode 26 on this runner: $(ls /Applications | grep -i xcode | tr '\n' ' ')"
+            exit 1
+          fi
+          sudo xcode-select -s "$xcode"
 
       - name: Show Xcode version
         run: xcodebuild -version
