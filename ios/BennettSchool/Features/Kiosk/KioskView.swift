@@ -3,14 +3,19 @@ import SwiftUI
 struct KioskView: View {
     @EnvironmentObject private var appSession: AppSession
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.dynamicTypeSize) private var typeSize
     @StateObject private var model = KioskModel()
+
+    /// On iPad the kiosk is used at arm's length, so everything is larger.
+    private var isLarge: Bool { sizeClass == .regular }
 
     var body: some View {
         VStack(spacing: 0) {
             TimelineView(.periodic(from: .now, by: 1)) { context in
                 VStack(spacing: 2) {
                     Text(Format.time(context.date))
-                        .font(.system(size: 44, weight: .semibold, design: .serif))
+                        .font(.system(size: isLarge ? 72 : 44, weight: .semibold, design: .serif))
                         .foregroundStyle(Theme.cream)
                         .monospacedDigit()
                     Text(Format.longDate(context.date))
@@ -31,8 +36,9 @@ struct KioskView: View {
                     unlockedContent
                 }
             }
-            .frame(maxWidth: Theme.formWidth)
+            .frame(maxWidth: isLarge ? 560 : Theme.formWidth)
             .padding(.horizontal, 24)
+            .dynamicTypeSize(isLarge ? max(typeSize, .xxxLarge) : typeSize)
 
             Spacer(minLength: 16)
 
@@ -96,7 +102,7 @@ struct KioskView: View {
     private var unlockedContent: some View {
         switch model.step {
         case .idle, .loading:
-            PinPad(model: model)
+            PinPad(model: model, keySize: isLarge ? 112 : 76)
         case .actions:
             actionsCard
         case .success:
@@ -186,6 +192,7 @@ struct KioskView: View {
 
 private struct PinPad: View {
     @ObservedObject var model: KioskModel
+    let keySize: CGFloat
 
     var body: some View {
         VStack(spacing: 28) {
@@ -197,7 +204,7 @@ private struct PinPad: View {
                 ForEach(0..<Config.pinLength, id: \.self) { index in
                     Circle()
                         .fill(index < model.pin.count ? Theme.blush : Theme.surfaceRaised)
-                        .frame(width: 16, height: 16)
+                        .frame(width: keySize * 0.21, height: keySize * 0.21)
                 }
             }
             .accessibilityElement(children: .ignore)
@@ -206,7 +213,7 @@ private struct PinPad: View {
             if model.step == .loading {
                 ProgressView()
                     .tint(Theme.blush)
-                    .frame(height: 4 * 76 + 3 * 16)
+                    .frame(height: 4 * keySize + 3 * 16)
             } else {
                 Grid(horizontalSpacing: 20, verticalSpacing: 16) {
                     ForEach(0..<3, id: \.self) { row in
@@ -217,7 +224,7 @@ private struct PinPad: View {
                         }
                     }
                     GridRow {
-                        Color.clear.frame(width: 76, height: 76)
+                        Color.clear.frame(width: keySize, height: keySize)
                         digitKey(0)
                         Button {
                             model.deleteDigit()
@@ -225,7 +232,7 @@ private struct PinPad: View {
                             Image(systemName: "delete.left")
                                 .font(.title2)
                                 .foregroundStyle(Theme.cream)
-                                .frame(width: 76, height: 76)
+                                .frame(width: keySize, height: keySize)
                         }
                         .accessibilityLabel("Delete")
                     }
@@ -239,9 +246,9 @@ private struct PinPad: View {
             model.appendDigit(digit)
         } label: {
             Text("\(digit)")
-                .font(.system(size: 30, weight: .medium))
+                .font(.system(size: keySize * 0.4, weight: .medium))
                 .foregroundStyle(Theme.cream)
-                .frame(width: 76, height: 76)
+                .frame(width: keySize, height: keySize)
                 .background(Theme.surface, in: Circle())
         }
     }
