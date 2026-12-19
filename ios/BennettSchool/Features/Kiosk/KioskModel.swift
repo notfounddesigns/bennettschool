@@ -27,6 +27,7 @@ final class KioskModel: ObservableObject {
 
     private let camera = PunchCamera()
     private var sceneActive = true
+    private var cameraEnabled = true
     private var inactivityTask: Task<Void, Never>?
     private var countdownTask: Task<Void, Never>?
     /// Bumped on every reset so late network replies are ignored.
@@ -113,7 +114,7 @@ final class KioskModel: ObservableObject {
     }
 
     private func updateCamera() {
-        if sceneActive && !locked {
+        if cameraEnabled && sceneActive && !locked {
             Task { await camera.start() }
         } else {
             camera.stop()
@@ -124,6 +125,29 @@ final class KioskModel: ObservableObject {
         guard let jpeg = await camera.captureJPEG() else { return nil }
         return await API.uploadPunchPhoto(homebaseID, jpeg: jpeg)
     }
+
+    #if DEBUG
+    /// Drives the kiosk straight to one screen for CI screenshots, using the
+    /// sample data in `PreviewData` and leaving the camera off.
+    func applyPreview(_ screen: PreviewScreen) async {
+        let kioskScreens: [PreviewScreen] = [.kioskPin, .kioskActions, .kioskSuccess]
+        guard kioskScreens.contains(screen) else { return }
+        cameraEnabled = false
+        manager = PreviewData.manager
+        if screen == .kioskPin {
+            pin = "123"
+            return
+        }
+        pin = "123456"
+        await lookupPin()
+        if screen == .kioskSuccess {
+            await perform(.clockOut)
+        }
+        // Hold the screen still: stop the timers that would reset it.
+        inactivityTask?.cancel()
+        countdownTask?.cancel()
+    }
+    #endif
 
     // ── PIN pad ───────────────────────────────────────────────────────────
 

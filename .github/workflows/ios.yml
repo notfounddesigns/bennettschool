@@ -39,7 +39,7 @@ jobs:
             -target BennettSchool \
             -configuration Debug \
             -sdk iphonesimulator \
-            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGN_IDENTITY=- \
             build 2>&1 | tee "$RUNNER_TEMP/xcodebuild.log"
 
       - name: Summarize compiler errors
@@ -47,5 +47,18 @@ jobs:
         run: |
           echo "### Compiler errors" >> "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"
-          grep -E "(error|warning: unre)" "$RUNNER_TEMP/xcodebuild.log" | sort -u | head -100 | tee -a "$GITHUB_STEP_SUMMARY" || true
+          grep -E "error" "$RUNNER_TEMP/xcodebuild.log" | sort -u | head -100 | tee -a "$GITHUB_STEP_SUMMARY" || true
           echo '```' >> "$GITHUB_STEP_SUMMARY"
+
+      # Launches the debug build once per screen in its screenshot mode, which
+      # shows sample data and makes no network calls (see PreviewSupport.swift).
+      - name: Capture screenshots
+        run: ios/scripts/screenshots.sh ios/build/Debug-iphonesimulator/BennettSchool.app screenshots
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-screenshots
+          path: screenshots
+          if-no-files-found: warn

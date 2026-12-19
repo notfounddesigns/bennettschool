@@ -6,10 +6,20 @@ struct BennettSchoolApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootView()
-                .environmentObject(session)
-                .preferredColorScheme(.dark)
-                .tint(Theme.blush)
+            Group {
+                #if DEBUG
+                if let screen = PreviewScreen.current {
+                    PreviewRoot(screen: screen)
+                } else {
+                    RootView()
+                }
+                #else
+                RootView()
+                #endif
+            }
+            .environmentObject(session)
+            .preferredColorScheme(.dark)
+            .tint(Theme.blush)
         }
     }
 }

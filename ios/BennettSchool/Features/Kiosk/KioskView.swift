@@ -49,7 +49,12 @@ struct KioskView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .task { await model.restoreUnlock() }
+        .task {
+            await model.restoreUnlock()
+            #if DEBUG
+            if let screen = PreviewScreen.current { await model.applyPreview(screen) }
+            #endif
+        }
         .onChange(of: scenePhase, initial: true) { _, phase in
             model.setSceneActive(phase == .active)
         }

@@ -12,7 +12,13 @@ struct APIError: LocalizedError {
 /// tables, edge functions and storage uploads. It sends the same publishable
 /// key as the web app; there is no per-user token yet.
 struct SupabaseREST {
-    static let shared = SupabaseREST(baseURL: Config.supabaseURL, key: Config.supabaseKey)
+    static let shared: SupabaseREST = {
+        var client = SupabaseREST(baseURL: Config.supabaseURL, key: Config.supabaseKey)
+        #if DEBUG
+        if let previewSession = PreviewData.session { client.session = previewSession }
+        #endif
+        return client
+    }()
 
     let baseURL: URL
     let key: String
