@@ -43,7 +43,7 @@ struct RootView: View {
                     SetPasswordView(student: student)
                 case .signedIn(let student):
                     if student.isManager {
-                        ManagerHomeView(manager: student)
+                        ManagerDashboardView(manager: student)
                     } else {
                         StudentDashboardView(student: student)
                     }

@@ -6,7 +6,7 @@ set -euo pipefail
 APP="$1"
 OUT="$2"
 BUNDLE_ID="com.bscdecatur.portal"
-SCREENS="login setPassword dashboard hours examGrades wsGrades changePin manager kioskLocked kioskPin kioskActions kioskSuccess"
+SCREENS="login setPassword dashboard hours examGrades wsGrades changePin manager managerStudent managerReview managerActivity kioskLocked kioskPin kioskActions kioskSuccess"
 
 mkdir -p "$OUT"
 

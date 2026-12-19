@@ -3,7 +3,7 @@ import Foundation
 /// Every backend call the student app and kiosk make. Each function mirrors
 /// one in the web app's `src/lib/api.ts`, so the two clients stay comparable.
 enum API {
-    private static var db: SupabaseREST { .shared }
+    static var db: SupabaseREST { .shared }
 
     // ── Sign-in ───────────────────────────────────────────────────────────
 
@@ -118,24 +118,14 @@ enum API {
 
         let deEntries = de
             .filter { $0.hours >= 0 && $0.date != nil }
-            .map {
-                DeEntry(
-                    id: $0.id, date: String($0.date!.prefix(10)), hours: $0.hours,
-                    module: $0.module, percentage: $0.percentage, verified: $0.verified
-                )
-            }
+            .map(\.entry)
             .sorted { $0.date > $1.date }
 
         let month = Format.localMonthKey(now)
         let monthHours = inPerson.filter { $0.date.hasPrefix(month) }.reduce(0) { $0 + $1.hours }
         let monthDe = deEntries.filter { $0.date.hasPrefix(month) }.reduce(0) { $0 + $1.hours }
 
-        let gradeEntries = grades.map {
-            GradeEntry(
-                id: $0.id, date: String(($0.date ?? "").prefix(10)), project: $0.project,
-                category: $0.category, score: $0.score, notes: $0.notes, isWS: $0.gradeType == "ws"
-            )
-        }
+        let gradeEntries = grades.map(\.entry)
 
         return StudentDashboard(
             totalHours: profile.totalHours,
@@ -264,10 +254,21 @@ enum API {
     enum AuditAction: String {
         case login, logout
         case pinReset = "pin_reset"
+        case passwordClear = "password_clear"
+        case timeclockReviewed = "timeclock_reviewed"
+        case viewAsStudent = "view_as_student"
     }
 
-    /// Best-effort: an audit failure never interrupts what the person is doing.
-    static func audit(_ action: AuditAction, actor: Student, description: String) {
+    /// Records who did what. With no target given, the actor is the target
+    /// (signing in, changing their own PIN). Best-effort: an audit failure
+    /// never interrupts what the person is doing.
+    static func audit(
+        _ action: AuditAction,
+        actor: Student,
+        targetID: Int? = nil,
+        targetName: String? = nil,
+        description: String
+    ) {
         struct Body: Encodable {
             let actor_id: Int
             let actor_name: String
@@ -278,7 +279,8 @@ enum API {
         }
         let body = Body(
             actor_id: actor.homebaseID, actor_name: actor.name, action: action.rawValue,
-            target_id: String(actor.homebaseID), target_name: actor.name, description: description
+            target_id: String(targetID ?? actor.homebaseID), target_name: targetName ?? actor.name,
+            description: description
         )
         Task { try? await db.insert("audit_log", body) }
     }

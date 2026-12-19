@@ -77,6 +77,14 @@ enum Format {
         return formatter.string(from: date)
     }
 
+    /// "Dec 19, 4:15 PM" for activity log entries.
+    static func dateTime(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US")
+        formatter.dateFormat = "MMM d, h:mm a"
+        return formatter.string(from: date)
+    }
+
     static func longDate(_ date: Date) -> String {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US")

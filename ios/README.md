@@ -10,7 +10,8 @@ as the web portal and has no third-party dependencies.
 | Sign in, first-time password | Everyone | Built |
 | Student dashboard: total hours, graduation progress, this month, hours list, exam grades, WS grades, change PIN | Students | Built |
 | Timeclock kiosk: manager unlock, PIN pad, clock in/out, breaks, punch photo | Shared iPad | Built |
-| Management dashboard | Managers | Not built — managers see a short screen that can start the kiosk |
+| Management dashboard: roster with live clock status, student detail (timeclock, DE hours, grades), Needs Review with mark-reviewed, activity log, view as student, set PIN, reset password | Managers | Built |
+| Management dashboard: add/edit/delete timeclock, DE and grade entries, punch photos, edit or remove a student, add a student, monthly export, live updates | Managers | Not built — use the web portal |
 
 ## Running it
 
@@ -28,9 +29,10 @@ BennettSchool/
   App/        entry point, session state, theme
   Core/       config, models, Supabase client, API calls, Keychain, formatting
   Features/
-    Auth/     sign in, set password, manager landing screen
+    Auth/     sign in, set password
     Student/  dashboard, hours and grades lists, change PIN
     Kiosk/    kiosk state machine, views, camera
+    Management/ roster, student detail, needs review, activity log
 ```
 
 `Core/API.swift` mirrors the web app's `src/lib/api.ts` function for function.
@@ -39,12 +41,19 @@ When a query or edge function changes on the web, change it here too.
 ## Kiosk setup
 
 Tap **Use this device as the timeclock kiosk** on the sign-in screen (or
-**Start Timeclock Kiosk** after a manager signs in). The device stays in kiosk
+**Start Timeclock Kiosk** in the manager's account menu). The device stays in kiosk
 mode across launches until someone locks it and taps **Exit kiosk mode**.
 
 To stop students leaving the app, turn on Guided Access on the iPad
 (Settings → Accessibility → Guided Access), or use Single App Mode if the iPad
 is managed.
+
+## Screenshots in CI
+
+The `iOS build` workflow builds the app and captures every screen on an iPhone
+and an iPad simulator (`scripts/screenshots.sh`), uploading them as the
+`ios-screenshots` artifact. Screens are shown with made-up sample data from
+`Core/PreviewSupport.swift`; that mode is debug-only and makes no network calls.
 
 ## Before release
 

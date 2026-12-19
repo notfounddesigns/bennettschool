@@ -35,27 +35,37 @@ struct GradesListView: View {
             emptyMessage: style == .letter ? "No exam grades recorded yet." : "No WS grades recorded yet."
         ) {
             ForEach(grades) { grade in
-                HStack(alignment: .top, spacing: 14) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(grade.project ?? "—")
-                            .font(.body.weight(.medium))
-                            .foregroundStyle(Theme.cream)
-                        Text([grade.category, Format.simpleDate(grade.date)].compactMap { $0 }.joined(separator: " · "))
-                            .font(.footnote)
-                            .foregroundStyle(Theme.muted)
-                        if let notes = grade.notes, !notes.isEmpty {
-                            Text(notes)
-                                .font(.footnote)
-                                .foregroundStyle(Theme.muted)
-                        }
-                    }
-                    Spacer(minLength: 8)
-                    scoreView(grade.score)
-                }
-                .padding(.vertical, 2)
-                .listRowBackground(Theme.surface)
+                GradeRowView(grade: grade, style: style)
+                    .listRowBackground(Theme.surface)
             }
         }
+    }
+}
+
+/// One grade: project, category and date on the left, score on the right.
+struct GradeRowView: View {
+    let grade: GradeEntry
+    let style: GradesListView.Style
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 14) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(grade.project ?? "—")
+                    .font(.body.weight(.medium))
+                    .foregroundStyle(Theme.cream)
+                Text([grade.category, Format.simpleDate(grade.date)].compactMap { $0 }.joined(separator: " · "))
+                    .font(.footnote)
+                    .foregroundStyle(Theme.muted)
+                if let notes = grade.notes, !notes.isEmpty {
+                    Text(notes)
+                        .font(.footnote)
+                        .foregroundStyle(Theme.muted)
+                }
+            }
+            Spacer(minLength: 8)
+            scoreView(grade.score)
+        }
+        .padding(.vertical, 2)
     }
 
     @ViewBuilder
@@ -95,7 +105,7 @@ struct GradesListView: View {
     }
 }
 
-private struct Badge: View {
+struct Badge: View {
     let text: String
     let color: Color
 

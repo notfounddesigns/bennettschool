@@ -193,10 +193,18 @@ struct DeHoursRow: Decodable {
         percentage = c.lossyDouble(.percentage)
         verified = (try? c.decodeIfPresent(Bool.self, forKey: .verified)) ?? false
     }
+
+    var entry: DeEntry {
+        DeEntry(
+            id: id, date: String((date ?? "").prefix(10)), hours: hours,
+            module: module, percentage: percentage, verified: verified
+        )
+    }
 }
 
 struct GradeRow: Decodable {
     let id: Int
+    let homebaseID: Int?
     let date: String?
     let project: String?
     let category: String?
@@ -207,11 +215,20 @@ struct GradeRow: Decodable {
     enum CodingKeys: String, CodingKey {
         case id, date, project, category, score, notes
         case gradeType = "grade_type"
+        case homebaseID = "homebase_id"
+    }
+
+    var entry: GradeEntry {
+        GradeEntry(
+            id: id, date: String((date ?? "").prefix(10)), project: project,
+            category: category, score: score, notes: notes, isWS: gradeType == "ws"
+        )
     }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = try c.decode(Int.self, forKey: .id)
+        homebaseID = try c.decodeIfPresent(Int.self, forKey: .homebaseID)
         date = try c.decodeIfPresent(String.self, forKey: .date)
         project = try c.decodeIfPresent(String.self, forKey: .project)
         category = try c.decodeIfPresent(String.self, forKey: .category)

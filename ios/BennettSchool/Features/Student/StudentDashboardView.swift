@@ -22,6 +22,8 @@ final class DashboardModel: ObservableObject {
 
 struct StudentDashboardView: View {
     let student: Student
+    /// Set when a manager is viewing this student's dashboard read-only.
+    var onExitViewAs: (() -> Void)? = nil
     @EnvironmentObject private var session: AppSession
     @StateObject private var model = DashboardModel()
     @State private var showingChangePin = false
@@ -31,6 +33,12 @@ struct StudentDashboardView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 16) {
+                    if onExitViewAs != nil {
+                        Label("Viewing as student. Nothing here can be changed.", systemImage: "eye")
+                            .font(.footnote)
+                            .foregroundStyle(Theme.blush)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
                     profileHeader
 
                     if let error = model.error {
@@ -55,6 +63,11 @@ struct StudentDashboardView: View {
             .navigationTitle("Dashboard")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                if let onExitViewAs {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button("Done", action: onExitViewAs)
+                    }
+                } else {
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
                         Button("Change PIN", systemImage: "circle.grid.3x3") { showingChangePin = true }
@@ -65,6 +78,7 @@ struct StudentDashboardView: View {
                         Image(systemName: "ellipsis.circle")
                             .accessibilityLabel("Account")
                     }
+                }
                 }
             }
             .overlay {
