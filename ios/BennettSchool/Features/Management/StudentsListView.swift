@@ -3,34 +3,64 @@ import SwiftUI
 struct StudentsListView: View {
     @ObservedObject var model: ManagerModel
     let manager: Student
-    @EnvironmentObject private var session: AppSession
-    @State private var search = ""
+    @Binding var selection: Int?
 
-    private var filtered: [StudentGroup] {
-        let query = search.trimmingCharacters(in: .whitespaces).lowercased()
-        guard !query.isEmpty else { return model.groups }
-        return model.groups.filter { $0.name.lowercased().contains(query) }
+    @EnvironmentObject private var session: AppSession
+    @AppStorage("roster_sort") private var sortRaw = RosterSort.status.rawValue
+    @State private var search = ""
+    @State private var bucket: RosterBucket?
+    @State private var pinTarget: Student?
+    @State private var viewAsTarget: Student?
+
+    private var sort: RosterSort { RosterSort(rawValue: sortRaw) ?? .status }
+
+    private var visible: [StudentGroup] {
+        Roster.apply(model.groups, search: search, bucket: bucket, sort: sort)
     }
 
     var body: some View {
-        ManagementList(model: model, isEmpty: filtered.isEmpty, emptyMessage: "No students found.") {
+        ManagementList(
+            model: model,
+            isEmpty: visible.isEmpty,
+            emptyMessage: bucket == nil ? "No students found." : "No students match this filter.",
+            selection: $selection
+        ) {
             if !model.groups.isEmpty {
-                SummaryRow(summary: model.summary)
+                SummaryRow(summary: model.summary, selected: $bucket)
             }
         } rows: {
-            ForEach(filtered) { group in
-                NavigationLink(value: group.homebaseID) {
-                    StudentRow(group: group)
-                }
-                .listRowBackground(Theme.surface)
+            ForEach(visible) { group in
+                StudentRow(group: group, flag: Roster.absenceFlag(for: group))
+                    .tag(group.homebaseID)
+                    .listRowBackground(selection == group.homebaseID ? Theme.surfaceRaised : Theme.surface)
+                    .swipeActions(edge: .leading) {
+                        Button("View as Student", systemImage: "eye") {
+                            StudentActionSheets.recordViewAs(group, by: manager)
+                            viewAsTarget = group.asStudent
+                        }
+                        .tint(Theme.sage)
+                    }
+                    .swipeActions(edge: .trailing) {
+                        Button("Set PIN", systemImage: "circle.grid.3x3") {
+                            pinTarget = group.asStudent
+                        }
+                        .tint(Theme.blush)
+                    }
             }
         }
         .searchable(text: $search, prompt: "Search by name")
         .navigationTitle("Students")
-        .navigationDestination(for: Int.self) { studentID in
-            ManagedStudentDetailView(model: model, manager: manager, studentID: studentID)
-        }
         .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu {
+                    Picker("Sort by", selection: $sortRaw) {
+                        ForEach(RosterSort.allCases) { Text($0.label).tag($0.rawValue) }
+                    }
+                } label: {
+                    Image(systemName: "arrow.up.arrow.down")
+                        .accessibilityLabel("Sort")
+                }
+            }
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
                     Button("Start Timeclock Kiosk", systemImage: "clock.badge.checkmark") {
@@ -45,43 +75,64 @@ struct StudentsListView: View {
                 }
             }
         }
+        .modifier(StudentActionSheets(model: model, manager: manager, pinTarget: $pinTarget, viewAsTarget: $viewAsTarget))
     }
 }
 
-/// Today's headcount by status.
+/// Today's headcount by status. Tapping a tile filters the roster to it;
+/// tapping it again clears the filter.
 private struct SummaryRow: View {
     let summary: RosterSummary
+    @Binding var selected: RosterBucket?
 
     var body: some View {
         HStack(spacing: 8) {
-            tile(summary.clockedIn, "Clocked in", Theme.sage)
-            tile(summary.onBreak, "On break", Theme.blush)
-            tile(summary.clockedOut, "Clocked out", Theme.muted)
-            tile(summary.notClockedIn, "Not in today", Theme.muted)
+            tile(.clockedIn, summary.clockedIn, Theme.sage)
+            tile(.onBreak, summary.onBreak, Theme.blush)
+            tile(.clockedOut, summary.clockedOut, Theme.muted)
+            tile(.notInToday, summary.notClockedIn, Theme.muted)
         }
     }
 
-    private func tile(_ count: Int, _ label: String, _ color: Color) -> some View {
-        VStack(spacing: 2) {
-            Text("\(count)")
-                .font(.title3.weight(.semibold))
-                .foregroundStyle(color)
-                .monospacedDigit()
-            Text(label)
-                .font(.caption2)
-                .foregroundStyle(Theme.muted)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
+    private func tile(_ bucket: RosterBucket, _ count: Int, _ color: Color) -> some View {
+        let isSelected = selected == bucket
+        return Button {
+            selected = isSelected ? nil : bucket
+        } label: {
+            VStack(spacing: 2) {
+                Text("\(count)")
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(color)
+                    .monospacedDigit()
+                Text(bucket.label)
+                    .font(.caption2)
+                    .foregroundStyle(isSelected ? Theme.cream : Theme.muted)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 10)
+            .background(
+                isSelected ? Theme.surfaceRaised : Theme.surface,
+                in: RoundedRectangle(cornerRadius: Theme.inputRadius)
+            )
+            .overlay {
+                RoundedRectangle(cornerRadius: Theme.inputRadius)
+                    .strokeBorder(isSelected ? Theme.blush : Color.clear, lineWidth: 1.5)
+            }
+            .contentShape(Rectangle())
         }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 10)
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.inputRadius))
+        .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
+        .accessibilityHint(isSelected ? "Shows all students" : "Shows only these students")
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
 
 private struct StudentRow: View {
     let group: StudentGroup
+    /// Set when the student has not been in for a while.
+    let flag: String?
 
     var body: some View {
         HStack(spacing: 12) {
@@ -91,10 +142,17 @@ private struct StudentRow: View {
                 Text(Format.titleCase(group.name))
                     .font(.body.weight(.medium))
                     .foregroundStyle(Theme.cream)
+                    .lineLimit(1)
                 (Text(group.status.label).foregroundColor(group.status.color)
                     + Text(" · \(Format.hours(group.percentComplete, precision: 0))%").foregroundColor(Theme.muted))
                     .font(.footnote)
                     .lineLimit(1)
+                if let flag {
+                    Label(flag, systemImage: "exclamationmark.triangle.fill")
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(Theme.warning)
+                        .lineLimit(1)
+                }
             }
 
             Spacer(minLength: 8)
@@ -109,6 +167,11 @@ private struct StudentRow: View {
                     .foregroundStyle(Theme.muted)
                     .monospacedDigit()
             }
+
+            Image(systemName: "chevron.right")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(Theme.muted)
+                .accessibilityHidden(true)
         }
         .padding(.vertical, 2)
     }

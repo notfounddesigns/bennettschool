@@ -16,6 +16,10 @@ struct Student: Codable, Equatable {
     }
 }
 
+extension Student: Identifiable {
+    var id: Int { homebaseID }
+}
+
 struct TimeclockStudent: Decodable, Equatable {
     let homebaseID: Int
     let name: String

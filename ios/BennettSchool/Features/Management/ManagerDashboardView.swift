@@ -7,17 +7,35 @@ struct ManagerDashboardView: View {
     let manager: Student
     @StateObject private var model = ManagerModel()
     @State private var tab: Tab
+    @State private var selectedStudent: Int?
+    @State private var columns: NavigationSplitViewVisibility = .all
 
-    init(manager: Student, initialTab: Tab = .students) {
+    init(manager: Student, initialTab: Tab = .students, initialStudentID: Int? = nil) {
         self.manager = manager
         _tab = State(initialValue: initialTab)
+        _selectedStudent = State(initialValue: initialStudentID)
     }
 
     var body: some View {
         TabView(selection: $tab) {
-            NavigationStack {
-                StudentsListView(model: model, manager: manager)
+            // Side by side on iPad; on iPhone this collapses to a list that
+            // pushes the selected student.
+            NavigationSplitView(columnVisibility: $columns) {
+                StudentsListView(model: model, manager: manager, selection: $selectedStudent)
+                    .navigationSplitViewColumnWidth(min: 320, ideal: 380, max: 460)
+            } detail: {
+                if let selectedStudent {
+                    ManagedStudentDetailView(model: model, manager: manager, studentID: selectedStudent)
+                        .id(selectedStudent)
+                } else {
+                    Text("Select a student")
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.muted)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .background(Theme.background.ignoresSafeArea())
+                }
             }
+            .navigationSplitViewStyle(.balanced)
             .tabItem { Label("Students", systemImage: "person.2") }
             .tag(Tab.students)
 
@@ -48,6 +66,7 @@ struct ManagementList<Header: View, Rows: View>: View {
     @ObservedObject var model: ManagerModel
     let isEmpty: Bool
     let emptyMessage: String
+    let selection: Binding<Int?>?
     let header: () -> Header
     let rows: () -> Rows
 
@@ -55,12 +74,14 @@ struct ManagementList<Header: View, Rows: View>: View {
 
     init(
         model: ManagerModel, isEmpty: Bool, emptyMessage: String,
+        selection: Binding<Int?>? = nil,
         @ViewBuilder header: @escaping () -> Header,
         @ViewBuilder rows: @escaping () -> Rows
     ) {
         self.model = model
         self.isEmpty = isEmpty
         self.emptyMessage = emptyMessage
+        self.selection = selection
         self.header = header
         self.rows = rows
     }
@@ -68,7 +89,7 @@ struct ManagementList<Header: View, Rows: View>: View {
     private var hasHeader: Bool { Header.self != EmptyView.self }
 
     var body: some View {
-        List { rows() }
+        List(selection: selection) { rows() }
             .listStyle(.insetGrouped)
             .scrollContentBackground(.hidden)
             .contentMargins(.top, hasHeader ? 4 : nil, for: .scrollContent)

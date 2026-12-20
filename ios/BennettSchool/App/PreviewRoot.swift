@@ -36,22 +36,10 @@ struct PreviewRoot: View {
         case .managerActivity:
             ManagerDashboardView(manager: PreviewData.manager, initialTab: .activity)
         case .managerStudent:
-            PreviewManagedStudent()
+            ManagerDashboardView(manager: PreviewData.manager, initialStudentID: PreviewData.student.homebaseID)
         case .kioskLocked, .kioskPin, .kioskActions, .kioskSuccess:
             KioskView()
         }
-    }
-}
-
-/// Opens the first student on the sample roster in the manager's detail screen.
-private struct PreviewManagedStudent: View {
-    @StateObject private var model = ManagerModel()
-
-    var body: some View {
-        NavigationStack {
-            ManagedStudentDetailView(model: model, manager: PreviewData.manager, studentID: PreviewData.student.homebaseID)
-        }
-        .task { await model.load() }
     }
 }
 
