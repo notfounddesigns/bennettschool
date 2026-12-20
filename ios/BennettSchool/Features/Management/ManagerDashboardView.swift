@@ -42,21 +42,36 @@ struct ManagerDashboardView: View {
 }
 
 /// Shared chrome for the management lists: brand background, a width cap on
-/// iPad, pull to refresh, and loading / empty states.
-struct ManagementList<Rows: View>: View {
+/// iPad, pull to refresh, and loading / empty states. An optional header
+/// stays pinned above the rows, so only the table scrolls.
+struct ManagementList<Header: View, Rows: View>: View {
     @ObservedObject var model: ManagerModel
     let isEmpty: Bool
     let emptyMessage: String
-    @ViewBuilder let rows: () -> Rows
+    let header: () -> Header
+    let rows: () -> Rows
+
+    @Environment(\.horizontalSizeClass) private var sizeClass
+
+    init(
+        model: ManagerModel, isEmpty: Bool, emptyMessage: String,
+        @ViewBuilder header: @escaping () -> Header,
+        @ViewBuilder rows: @escaping () -> Rows
+    ) {
+        self.model = model
+        self.isEmpty = isEmpty
+        self.emptyMessage = emptyMessage
+        self.header = header
+        self.rows = rows
+    }
+
+    private var hasHeader: Bool { Header.self != EmptyView.self }
 
     var body: some View {
         List { rows() }
             .listStyle(.insetGrouped)
             .scrollContentBackground(.hidden)
-            .frame(maxWidth: 760)
-            .frame(maxWidth: .infinity)
-            .background(Theme.background.ignoresSafeArea())
-            .refreshable { await model.load() }
+            .contentMargins(.top, hasHeader ? 4 : nil, for: .scrollContent)
             .overlay {
                 if !model.hasLoaded && model.loading {
                     ProgressView().tint(Theme.blush)
@@ -66,6 +81,30 @@ struct ManagementList<Rows: View>: View {
                         .foregroundStyle(Theme.muted)
                 }
             }
+            .safeAreaInset(edge: .top, spacing: 0) {
+                if hasHeader {
+                    header()
+                        // Lines the header up with the inset rows below it.
+                        .padding(.horizontal, sizeClass == .regular ? 20 : 16)
+                        .padding(.top, 8)
+                        .padding(.bottom, 12)
+                        .frame(maxWidth: .infinity)
+                        .background(Theme.background)
+                }
+            }
+            .frame(maxWidth: 760)
+            .frame(maxWidth: .infinity)
+            .background(Theme.background.ignoresSafeArea())
+            .refreshable { await model.load() }
+    }
+}
+
+extension ManagementList where Header == EmptyView {
+    init(
+        model: ManagerModel, isEmpty: Bool, emptyMessage: String,
+        @ViewBuilder rows: @escaping () -> Rows
+    ) {
+        self.init(model: model, isEmpty: isEmpty, emptyMessage: emptyMessage, header: { EmptyView() }, rows: rows)
     }
 }
 
