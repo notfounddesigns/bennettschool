@@ -41,20 +41,19 @@ struct ManagedStudentDetailView: View {
 
     private func content(_ group: StudentGroup) -> some View {
         ManagementList(model: model, isEmpty: false, emptyMessage: "") {
-            Section {
+            VStack(spacing: 12) {
                 header(group)
-                    .listRowBackground(Theme.surface)
-            }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 10)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.cardRadius))
 
-            Section {
                 Picker("Records", selection: $panel) {
                     ForEach(Panel.allCases) { Text($0.rawValue).tag($0) }
                 }
                 .pickerStyle(.segmented)
-                .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets())
             }
-
+        } rows: {
             Section {
                 switch panel {
                 case .timeclock:

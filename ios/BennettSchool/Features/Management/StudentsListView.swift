@@ -15,19 +15,14 @@ struct StudentsListView: View {
     var body: some View {
         ManagementList(model: model, isEmpty: filtered.isEmpty, emptyMessage: "No students found.") {
             if !model.groups.isEmpty {
-                Section {
-                    SummaryRow(summary: model.summary)
-                        .listRowBackground(Color.clear)
-                        .listRowInsets(EdgeInsets())
-                }
+                SummaryRow(summary: model.summary)
             }
-            Section {
-                ForEach(filtered) { group in
-                    NavigationLink(value: group.homebaseID) {
-                        StudentRow(group: group)
-                    }
-                    .listRowBackground(Theme.surface)
+        } rows: {
+            ForEach(filtered) { group in
+                NavigationLink(value: group.homebaseID) {
+                    StudentRow(group: group)
                 }
+                .listRowBackground(Theme.surface)
             }
         }
         .searchable(text: $search, prompt: "Search by name")
