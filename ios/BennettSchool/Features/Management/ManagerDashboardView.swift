@@ -22,11 +22,12 @@ struct ManagerDashboardView: View {
             // pushes the selected student.
             NavigationSplitView(columnVisibility: $columns) {
                 StudentsListView(model: model, manager: manager, selection: $selectedStudent)
-                    .navigationSplitViewColumnWidth(min: 320, ideal: 380, max: 460)
+                    .navigationSplitViewColumnWidth(min: 360, ideal: 400, max: 480)
             } detail: {
                 if let selectedStudent {
                     ManagedStudentDetailView(model: model, manager: manager, studentID: selectedStudent)
                         .id(selectedStudent)
+                        .navigationBackground()
                 } else {
                     Text("Select a student")
                         .font(.subheadline)
@@ -36,6 +37,7 @@ struct ManagerDashboardView: View {
                 }
             }
             .navigationSplitViewStyle(.balanced)
+            .background(Theme.background.ignoresSafeArea())
             .tabItem { Label("Students", systemImage: "person.2") }
             .tag(Tab.students)
 

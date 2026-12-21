@@ -87,6 +87,17 @@ struct FieldStyle: ViewModifier {
 extension View {
     func fieldStyle() -> some View { modifier(FieldStyle()) }
 
+    /// Paints a navigation column in the brand background instead of the
+    /// system's, which is black in dark mode.
+    @ViewBuilder
+    func navigationBackground() -> some View {
+        if #available(iOS 18.0, *) {
+            containerBackground(Theme.background, for: .navigation)
+        } else {
+            self
+        }
+    }
+
     func card() -> some View {
         self
             .padding(20)

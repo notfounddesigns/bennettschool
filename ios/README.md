@@ -8,9 +8,9 @@ as the web portal and has no third-party dependencies.
 | Area | Who uses it | Status |
 |---|---|---|
 | Sign in, first-time password | Everyone | Built |
-| Student dashboard: total hours, graduation progress, this month, hours list, exam grades, WS grades, change PIN | Students | Built |
+| Student dashboard: total hours, graduation progress and projected finish, this month, hours list, exam grades, WS grades, change PIN | Students | Built |
 | Timeclock kiosk: manager unlock, PIN pad, clock in/out, breaks, punch photo | Shared iPad | Built |
-| Management dashboard: roster with live clock status, student detail (timeclock, DE hours, grades), Needs Review with mark-reviewed, activity log, view as student, set PIN, reset password | Managers | Built |
+| Management dashboard: roster with clock status, filters, sorting and absence flags; student detail (timeclock, DE hours, grades) beside the roster on iPad; Needs Review with mark-reviewed; activity log; view as student, set PIN, reset password | Managers | Built |
 | Management dashboard: add/edit/delete timeclock, DE and grade entries, punch photos, edit or remove a student, add a student, monthly export, live updates | Managers | Not built — use the web portal |
 
 ## Running it

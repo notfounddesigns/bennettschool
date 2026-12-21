@@ -50,6 +50,8 @@ struct StudentsListView: View {
         }
         .searchable(text: $search, prompt: "Search by name")
         .navigationTitle("Students")
+        .navigationBarTitleDisplayMode(.inline)
+        .navigationBackground()
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
@@ -135,43 +137,52 @@ private struct StudentRow: View {
     let flag: String?
 
     var body: some View {
-        HStack(spacing: 12) {
-            AvatarView(name: group.name, size: 40, color: group.status.color)
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 12) {
+                AvatarView(name: group.name, size: 40, color: group.status.color)
 
-            VStack(alignment: .leading, spacing: 3) {
-                Text(Format.titleCase(group.name))
-                    .font(.body.weight(.medium))
-                    .foregroundStyle(Theme.cream)
-                    .lineLimit(1)
-                (Text(group.status.label).foregroundColor(group.status.color)
-                    + Text(" · \(Format.hours(group.percentComplete, precision: 0))%").foregroundColor(Theme.muted))
-                    .font(.footnote)
-                    .lineLimit(1)
-                if let flag {
-                    Label(flag, systemImage: "exclamationmark.triangle.fill")
-                        .font(.caption.weight(.medium))
-                        .foregroundStyle(Theme.warning)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(Format.titleCase(group.name))
+                        .font(.body.weight(.medium))
+                        .foregroundStyle(Theme.cream)
+                        .lineLimit(1)
+                    (Text(group.status.label).foregroundColor(group.status.color)
+                        + Text(" · \(Format.hours(group.percentComplete, precision: 0))%").foregroundColor(Theme.muted))
+                        .font(.footnote)
                         .lineLimit(1)
                 }
-            }
+                .layoutPriority(1)
 
-            Spacer(minLength: 8)
+                Spacer(minLength: 8)
 
-            VStack(alignment: .trailing, spacing: 3) {
-                Text("\(Format.hours(group.totalHours, precision: 1)) h")
-                    .font(.body.weight(.medium))
-                    .foregroundStyle(Theme.cream)
-                    .monospacedDigit()
-                Text("\(Format.hours(max(group.hoursToGraduate, 0), precision: 1)) h left")
-                    .font(.footnote)
+                VStack(alignment: .trailing, spacing: 3) {
+                    Text("\(Format.hours(group.totalHours, precision: 1)) h")
+                        .font(.body.weight(.medium))
+                        .foregroundStyle(Theme.cream)
+                        .monospacedDigit()
+                    Text("\(Format.hours(max(group.hoursToGraduate, 0), precision: 1)) h left")
+                        .font(.footnote)
+                        .foregroundStyle(Theme.muted)
+                        .monospacedDigit()
+                }
+                .lineLimit(1)
+
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
                     .foregroundStyle(Theme.muted)
-                    .monospacedDigit()
+                    .accessibilityHidden(true)
             }
 
-            Image(systemName: "chevron.right")
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(Theme.muted)
-                .accessibilityHidden(true)
+            if let flag {
+                // On its own line so it never squeezes the name or hours.
+                HStack(spacing: 5) {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                    Text(flag)
+                }
+                .font(.caption.weight(.medium))
+                .foregroundStyle(Theme.warning)
+                .padding(.leading, 52)
+            }
         }
         .padding(.vertical, 2)
     }
