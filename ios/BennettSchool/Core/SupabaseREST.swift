@@ -40,6 +40,18 @@ struct SupabaseREST {
         guard (200..<300).contains(status) else { throw APIError(message: "Request failed (\(status)).") }
     }
 
+    /// Inserts one row and returns it, for when the new row's id is needed.
+    func insertReturning<Body: Encodable, Row: Decodable>(_ table: String, _ body: Body) async throws -> Row {
+        var request = makeRequest(path: "rest/v1/\(table)", method: "POST", body: try JSONEncoder().encode(body))
+        request.setValue("return=representation", forHTTPHeaderField: "Prefer")
+        let (data, status) = try await send(request)
+        guard (200..<300).contains(status),
+              let row = try JSONDecoder().decode([Row].self, from: data).first else {
+            throw APIError(message: "Request failed (\(status)).")
+        }
+        return row
+    }
+
     func update<Body: Encodable>(_ table: String, matching query: [URLQueryItem], _ body: Body) async throws {
         var request = makeRequest(path: "rest/v1/\(table)", method: "PATCH", query: query, body: try JSONEncoder().encode(body))
         request.setValue("return=minimal", forHTTPHeaderField: "Prefer")
@@ -64,11 +76,26 @@ struct SupabaseREST {
         guard (200..<300).contains(status) else { throw APIError(message: "Upload failed (\(status)).") }
     }
 
+    /// Downloads a private file. Access follows the bucket's read policy,
+    /// the same one the web app's signed links depend on.
+    func download(bucket: String, path: String) async throws -> Data {
+        let request = makeRequest(path: "storage/v1/object/authenticated/\(bucket)/\(path)")
+        let (data, status) = try await send(request)
+        guard (200..<300).contains(status) else { throw APIError(message: "Download failed (\(status)).") }
+        return data
+    }
+
     // ── Plumbing ──────────────────────────────────────────────────────────
 
     func makeRequest(path: String, method: String = "GET", query: [URLQueryItem] = [], body: Data? = nil) -> URLRequest {
         var components = URLComponents(url: baseURL.appendingPathComponent(path), resolvingAgainstBaseURL: false)!
-        if !query.isEmpty { components.queryItems = query }
+        if !query.isEmpty {
+            components.queryItems = query
+            // A literal "+" in a query means a space to the server, which
+            // would corrupt timestamps such as "…T13:58:00+00:00".
+            components.percentEncodedQuery = components.percentEncodedQuery?
+                .replacingOccurrences(of: "+", with: "%2B")
+        }
         var request = URLRequest(url: components.url!)
         request.httpMethod = method
         request.httpBody = body

@@ -61,6 +61,9 @@ struct CredentialsForm: View {
 
 struct LoginView: View {
     @EnvironmentObject private var session: AppSession
+    @State private var biometric = BiometricLogin.offeredKind
+    @State private var biometricError: String?
+    @State private var biometricLoading = false
 
     var body: some View {
         ScrollView {
@@ -79,6 +82,26 @@ struct LoginView: View {
                     CredentialsForm(buttonTitle: "Sign In") { name, password in
                         try await session.signIn(name: name, password: password)
                     }
+
+                    if let biometric {
+                        Button(action: signInWithBiometrics) {
+                            if biometricLoading {
+                                ProgressView().tint(Theme.cream)
+                            } else {
+                                Label("Sign In with \(biometric.label)", systemImage: biometric.systemImage)
+                            }
+                        }
+                        .buttonStyle(SecondaryButtonStyle())
+                        .disabled(biometricLoading)
+
+                        if let name = BiometricLogin.savedName {
+                            Text("Signs in as \(Format.titleCase(name)).")
+                                .font(.footnote)
+                                .foregroundStyle(Theme.muted)
+                                .frame(maxWidth: .infinity, alignment: .center)
+                        }
+                    }
+                    ErrorText(message: biometricError)
                 }
                 .card()
 
@@ -93,5 +116,21 @@ struct LoginView: View {
             .frame(maxWidth: .infinity)
         }
         .scrollDismissesKeyboard(.interactively)
+    }
+
+    private func signInWithBiometrics() {
+        guard !biometricLoading else { return }
+        biometricError = nil
+        biometricLoading = true
+        Task { @MainActor in
+            do {
+                try await session.signInWithBiometrics()
+            } catch {
+                biometricError = error.localizedDescription
+            }
+            // The saved sign-in may have just been invalidated.
+            biometric = BiometricLogin.offeredKind
+            biometricLoading = false
+        }
     }
 }

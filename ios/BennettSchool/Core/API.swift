@@ -256,6 +256,12 @@ enum API {
         case pinReset = "pin_reset"
         case passwordClear = "password_clear"
         case timeclockReviewed = "timeclock_reviewed"
+        case timeclockAdd = "timeclock_add"
+        case timeclockEdit = "timeclock_edit"
+        case deHoursEdit = "de_hours_edit"
+        case deHoursRemove = "de_hours_remove"
+        case gradeUpdate = "grade_update"
+        case gradeRemove = "grade_remove"
         case viewAsStudent = "view_as_student"
     }
 

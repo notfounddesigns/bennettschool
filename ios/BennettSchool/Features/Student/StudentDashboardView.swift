@@ -71,6 +71,11 @@ struct StudentDashboardView: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
                         Button("Change PIN", systemImage: "circle.grid.3x3") { showingChangePin = true }
+                        if let kind = BiometricLogin.offeredKind {
+                            Button("Turn Off \(kind.label) Sign-In", systemImage: kind.systemImage) {
+                                BiometricLogin.disable()
+                            }
+                        }
                         Button("Sign Out", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
                             session.signOut()
                         }

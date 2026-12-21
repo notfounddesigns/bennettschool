@@ -15,7 +15,7 @@ struct PreviewRoot: View {
     @ViewBuilder
     private var content: some View {
         switch screen {
-        case .login:
+        case .login, .loginBiometric:
             LoginView()
         case .setPassword:
             SetPasswordView(student: PreviewData.student)
@@ -37,6 +37,14 @@ struct PreviewRoot: View {
             ManagerDashboardView(manager: PreviewData.manager, initialTab: .activity)
         case .managerStudent:
             ManagerDashboardView(manager: PreviewData.manager, initialStudentID: PreviewData.student.homebaseID)
+        case .managerAddEntry:
+            EntryEditorSheet(student: PreviewData.student, manager: PreviewData.manager, mode: .add(.de)) {}
+        case .managerEditShift:
+            PreviewShiftLoader { entry in
+                EntryEditorSheet(student: PreviewData.student, manager: PreviewData.manager, mode: .shift(entry)) {}
+            }
+        case .managerPhotos:
+            PreviewShiftLoader { PunchPhotosSheet(studentName: PreviewData.student.name, entry: $0) }
         case .kioskLocked, .kioskPin, .kioskActions, .kioskSuccess:
             KioskView()
         }
@@ -58,6 +66,26 @@ private struct PreviewDashboardLoader<Content: View>: View {
             }
         }
         .task { data = try? await API.fetchDashboard(PreviewData.student.homebaseID) }
+    }
+}
+
+/// Loads yesterday's sample shift, then shows a screen that works on it.
+private struct PreviewShiftLoader<Content: View>: View {
+    @ViewBuilder let content: (TimeclockStatusEntry) -> Content
+    @State private var entry: TimeclockStatusEntry?
+
+    var body: some View {
+        Group {
+            if let entry {
+                content(entry)
+            } else {
+                ProgressView()
+            }
+        }
+        .task {
+            let shifts = (try? await API.fetchTimeclockStatus()) ?? []
+            entry = shifts.first { $0.homebaseID == PreviewData.student.homebaseID && $0.clockOut != nil }
+        }
     }
 }
 #endif

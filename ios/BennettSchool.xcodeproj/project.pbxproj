@@ -175,6 +175,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = "Bennett School";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_NSCameraUsageDescription = "The timeclock kiosk takes a photo with each punch so staff can confirm who clocked in or out.";
+				INFOPLIST_KEY_NSFaceIDUsageDescription = "Face ID lets you sign in without typing your password.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
@@ -205,6 +206,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = "Bennett School";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_NSCameraUsageDescription = "The timeclock kiosk takes a photo with each punch so staff can confirm who clocked in or out.";
+				INFOPLIST_KEY_NSFaceIDUsageDescription = "Face ID lets you sign in without typing your password.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";

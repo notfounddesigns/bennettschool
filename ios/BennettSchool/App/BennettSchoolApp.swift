@@ -51,5 +51,17 @@ struct RootView: View {
             }
         }
         .task { await session.restore() }
+        .alert(
+            "Sign in with \(BiometricLogin.kind?.label ?? "biometrics") next time?",
+            isPresented: Binding(
+                get: { session.biometricOffer != nil && !session.kioskMode },
+                set: { if !$0 { session.biometricOffer = nil } }
+            )
+        ) {
+            Button("Turn On") { session.acceptBiometricOffer() }
+            Button("Not Now", role: .cancel) { session.biometricOffer = nil }
+        } message: {
+            Text("Your sign-in is saved on this device only and unlocked with your face or fingerprint.")
+        }
     }
 }
