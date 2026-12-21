@@ -50,9 +50,11 @@ is managed.
 
 ## Screenshots in CI
 
-The `iOS build` workflow builds the app and captures every screen on an iPhone
-and an iPad simulator (`scripts/screenshots.sh`), uploading them as the
-`ios-screenshots` artifact. Screens are shown with made-up sample data from
+The `iOS build` workflow builds the app on every pull request and on `main`.
+Screenshots are off by default. To capture every screen on an iPhone and an
+iPad simulator, run **iOS build** from the Actions tab and tick **Capture
+screenshots**; they are uploaded as the `ios-screenshots` artifact
+(`scripts/screenshots.sh`). Screens are shown with made-up sample data from
 `Core/PreviewSupport.swift`; that mode is debug-only and makes no network calls.
 
 ## TestFlight
@@ -74,8 +76,43 @@ One-time setup:
 Each run uses the workflow run number as the build number. Raise
 `MARKETING_VERSION` in the project when you start a new version.
 
+## What is left
+
+**Management features (web portal only for now)**
+
+- Add, edit and remove students
+- Monthly export
+- Compare view
+- Needs-attention items
+- Live updates
+
+**Kiosk**
+
+- Require a manager password to lock or exit the kiosk. Today anyone can tap
+  **Lock kiosk** and then **Exit kiosk mode**; that never reveals an account,
+  but it stops the kiosk until a manager unlocks it again.
+
+**Not yet checked on a real device**
+
+- Saving, editing and deleting records
+- Punch photos loading for a shift
+- The Face ID / Touch ID prompt and sign-in
+- Roster tile filtering, the sort menu and swipe actions
+- Kiosk sound and haptic
+
+**Backend**
+
+- The `audit_log` action constraint does not allow `timeclock_reviewed`, and
+  likely not the grade and DE hours removal actions either, so those audit
+  rows are rejected. The actions themselves still work.
+- Sign-in is trusted by the client. See "Before release".
+
 ## Before release
 
+- App Store submission has not been started: screenshots, description,
+  privacy details and review.
+- Apple requires the iOS 27 SDK from April 2027, so both workflows need a
+  newer Xcode before then.
 - The app icon is the school monogram enlarged from `public/nav-logo.png`.
   Replace `Assets.xcassets/AppIcon.appiconset/AppIcon.png` with a 1024×1024
   export of the original artwork when one is available.
