@@ -110,37 +110,55 @@ struct StudentDashboardView: View {
     }
 
     private var progressCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("TOTAL HRS")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(Theme.muted)
-                Spacer()
-                Text(model.data.map { Format.hours($0.totalHours) } ?? "—")
-                    .font(.system(size: 34, weight: .semibold, design: .serif))
-                    .foregroundStyle(Theme.cream)
-                    .monospacedDigit()
+        let percent = model.data?.percentComplete ?? 0
+        return VStack(alignment: .leading, spacing: 16) {
+            HStack(spacing: 18) {
+                ProgressRing(
+                    fraction: percent / 100,
+                    label: model.data == nil ? "—" : "\(Format.hours(min(max(percent, 0), 100), precision: 0))%"
+                )
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("TOTAL HRS")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(Theme.muted)
+                    Text(model.data.map { Format.hours($0.totalHours) } ?? "—")
+                        .font(.system(size: 34, weight: .semibold, design: .serif))
+                        .foregroundStyle(Theme.cream)
+                        .monospacedDigit()
+                        .minimumScaleFactor(0.7)
+                        .lineLimit(1)
+                    Text(remainingText)
+                        .font(.footnote)
+                        .foregroundStyle(Theme.muted)
+                }
+                Spacer(minLength: 0)
             }
 
-            ProgressView(value: min(max((model.data?.percentComplete ?? 0) / 100, 0), 1))
-                .tint(Theme.blush)
-                .accessibilityLabel("Progress to graduation")
-
-            HStack {
-                Text("Progress to 1,500 h")
-                Spacer()
-                Text(remainingText)
+            if let projection {
+                Divider().overlay(Theme.border)
+                VStack(alignment: .leading, spacing: 3) {
+                    Label("On pace to finish in \(Format.monthYear(projection.date))", systemImage: "calendar")
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(Theme.cream)
+                    Text("Based on \(Format.hours(projection.weeklyHours, precision: 1)) h a week over the last 4 weeks.")
+                        .font(.footnote)
+                        .foregroundStyle(Theme.muted)
+                }
             }
-            .font(.footnote)
-            .foregroundStyle(Theme.muted)
         }
         .card()
+    }
+
+    /// Where the student's recent pace would put their finish date.
+    private var projection: GraduationProjection? {
+        model.data.flatMap { Pace.projection(rows: $0.combinedHours, hoursRemaining: $0.hoursToGraduate) }
     }
 
     private var remainingText: String {
         guard let data = model.data else { return "— h remaining" }
         if data.hoursToGraduate <= 0 { return "Graduated 🎉🎉" }
-        return "\(Format.hours(data.hoursToGraduate)) h remaining"
+        return "\(Format.hours(data.hoursToGraduate)) h remaining of 1,500"
     }
 
     private var monthCards: some View {

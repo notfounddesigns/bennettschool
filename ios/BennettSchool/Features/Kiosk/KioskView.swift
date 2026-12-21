@@ -138,7 +138,7 @@ struct KioskView: View {
                 }
 
                 Button("Cancel") { model.reset() }
-                    .buttonStyle(SecondaryButtonStyle())
+                    .buttonStyle(SecondaryButtonStyle(minHeight: isLarge ? 64 : 50))
                     .disabled(model.actionLoading)
             }
         }
@@ -159,16 +159,33 @@ struct KioskView: View {
         } label: {
             LoadingLabel(title: title, loading: model.actionLoading)
         }
-        .buttonStyle(PrimaryButtonStyle(color: color))
+        .buttonStyle(PrimaryButtonStyle(color: color, minHeight: isLarge ? 96 : 60))
         .disabled(model.actionLoading)
     }
 
     private func resultCard(systemImage: String, color: Color) -> some View {
         VStack(spacing: 18) {
-            Image(systemName: systemImage)
-                .font(.system(size: 64))
-                .foregroundStyle(color)
-                .accessibilityHidden(true)
+            if let photo = model.punchPhoto {
+                // A glimpse of the photo that was saved with this punch.
+                let side: CGFloat = isLarge ? 180 : 132
+                Image(uiImage: photo)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: side, height: side)
+                    .clipShape(Circle())
+                    .overlay(alignment: .bottomTrailing) {
+                        Image(systemName: systemImage)
+                            .font(.system(size: side * 0.3))
+                            .foregroundStyle(.white, color)
+                            .background(Theme.surface, in: Circle())
+                    }
+                    .accessibilityLabel("Photo saved with this punch")
+            } else {
+                Image(systemName: systemImage)
+                    .font(.system(size: 64))
+                    .foregroundStyle(color)
+                    .accessibilityHidden(true)
+            }
             Text(model.message)
                 .font(.title3.weight(.medium))
                 .foregroundStyle(Theme.cream)
@@ -239,6 +256,7 @@ private struct PinPad: View {
                 }
             }
         }
+        .sensoryFeedback(.selection, trigger: model.pin)
     }
 
     private func digitKey(_ digit: Int) -> some View {

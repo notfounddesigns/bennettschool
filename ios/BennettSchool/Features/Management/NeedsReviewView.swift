@@ -19,6 +19,10 @@ struct NeedsReviewView: View {
             ForEach(filtered) { entry in
                 row(entry)
                     .listRowBackground(Theme.surface)
+                    .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                        Button("Reviewed", systemImage: "checkmark") { markReviewed(entry) }
+                            .tint(Theme.sage)
+                    }
             }
         }
         .searchable(text: $search, prompt: "Search by name")
@@ -69,6 +73,7 @@ struct NeedsReviewView: View {
     }
 
     private func markReviewed(_ entry: NeedsReviewEntry) {
+        guard !working.contains(entry.id) else { return }
         working.insert(entry.id)
         Task { @MainActor in
             await model.markReviewed(entry, by: manager)

@@ -5,17 +5,23 @@ struct HoursListView: View {
 
     var body: some View {
         RecordList(title: "Hours", isEmpty: rows.isEmpty, emptyMessage: "No hours recorded.") {
-            ForEach(rows) { row in
-                HStack(spacing: 12) {
-                    Text(Format.simpleDate(row.date))
-                        .foregroundStyle(Theme.cream)
-                    Badge(text: row.kind.rawValue, color: row.kind == .de ? Theme.blush : Theme.sage)
-                    Spacer()
-                    Text("\(Format.hours(row.hours)) h")
-                        .foregroundStyle(Theme.cream)
-                        .monospacedDigit()
+            ForEach(Sections.byMonth(rows, date: \.date, hours: \.hours)) { month in
+                Section {
+                    ForEach(month.items) { row in
+                        HStack(spacing: 12) {
+                            Text(Format.simpleDate(row.date))
+                                .foregroundStyle(Theme.cream)
+                            Badge(text: row.kind.rawValue, color: row.kind == .de ? Theme.blush : Theme.sage)
+                            Spacer()
+                            Text("\(Format.hours(row.hours)) h")
+                                .foregroundStyle(Theme.cream)
+                                .monospacedDigit()
+                        }
+                        .listRowBackground(Theme.surface)
+                    }
+                } header: {
+                    SectionHeader(title: month.title, detail: "\(Format.hours(month.totalHours)) h")
                 }
-                .listRowBackground(Theme.surface)
             }
         }
     }
@@ -32,12 +38,24 @@ struct GradesListView: View {
         RecordList(
             title: title,
             isEmpty: grades.isEmpty,
-            emptyMessage: style == .letter ? "No exam grades recorded yet." : "No WS grades recorded yet."
+            emptyMessage: style == .letter ? "No exam grades recorded yet." : "No WS grades recorded yet.",
+            summary: Pace.average(grades).map { average in
+                (grades.count == 1 ? "Average of 1 grade" : "Average of \(grades.count) grades",
+                 Self.averageText(average, style: style))
+            }
         ) {
             ForEach(grades) { grade in
                 GradeRowView(grade: grade, style: style)
                     .listRowBackground(Theme.surface)
             }
+        }
+    }
+
+    /// "82.7 (B)" for exams, "76.2%" for worksheets.
+    static func averageText(_ average: Double, style: Style) -> String {
+        switch style {
+        case .letter: return "\(Format.hours(average, precision: 1)) (\(Format.scoreToLetter(average)))"
+        case .percentage: return "\(Format.hours(average, precision: 1))%"
         }
     }
 }
@@ -119,12 +137,16 @@ struct Badge: View {
     }
 }
 
-/// Shared list chrome: brand background, width cap on iPad, empty state.
+/// Shared list chrome: brand background, width cap on iPad, empty state,
+/// and an optional summary line pinned above the rows.
 private struct RecordList<Rows: View>: View {
     let title: String
     let isEmpty: Bool
     let emptyMessage: String
+    var summary: (label: String, value: String)? = nil
     @ViewBuilder let rows: () -> Rows
+
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     var body: some View {
         Group {
@@ -137,6 +159,29 @@ private struct RecordList<Rows: View>: View {
                 List { rows() }
                     .listStyle(.insetGrouped)
                     .scrollContentBackground(.hidden)
+                    .contentMargins(.top, summary == nil ? nil : 4, for: .scrollContent)
+                    .safeAreaInset(edge: .top, spacing: 0) {
+                        if let summary {
+                            HStack {
+                                Text(summary.label)
+                                    .foregroundStyle(Theme.muted)
+                                Spacer(minLength: 8)
+                                Text(summary.value)
+                                    .fontWeight(.semibold)
+                                    .foregroundStyle(Theme.cream)
+                                    .monospacedDigit()
+                            }
+                            .font(.subheadline)
+                            .padding(.horizontal, 16)
+                            .frame(minHeight: 48)
+                            .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.cardRadius))
+                            .padding(.horizontal, sizeClass == .regular ? 20 : 16)
+                            .padding(.top, 8)
+                            .padding(.bottom, 12)
+                            .background(Theme.background)
+                            .accessibilityElement(children: .combine)
+                        }
+                    }
                     .frame(maxWidth: Theme.contentWidth)
                     .frame(maxWidth: .infinity)
             }

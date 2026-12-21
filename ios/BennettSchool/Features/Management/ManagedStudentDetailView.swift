@@ -19,9 +19,9 @@ struct ManagedStudentDetailView: View {
     @EnvironmentObject private var session: AppSession
     @State private var panel: Panel = .timeclock
     @State private var deHours: [DeEntry]?
-    @State private var showingSetPin = false
+    @State private var pinTarget: Student?
+    @State private var viewAsTarget: Student?
     @State private var confirmingReset = false
-    @State private var viewingAsStudent = false
 
     var body: some View {
         Group {
@@ -54,43 +54,24 @@ struct ManagedStudentDetailView: View {
                 .pickerStyle(.segmented)
             }
         } rows: {
-            Section {
-                switch panel {
-                case .timeclock:
-                    if group.allEntries.isEmpty { emptyRow("No time punch entries.") }
-                    ForEach(group.allEntries) { ShiftRow(entry: $0) }
-                case .de:
-                    if let deHours {
-                        if deHours.isEmpty { emptyRow("No DE hours entries.") }
-                        ForEach(deHours) { DeHoursRowView(entry: $0) }
-                    } else {
-                        emptyRow("Loading…")
-                    }
-                case .exam:
-                    if group.examGrades.isEmpty { emptyRow("No exam grade entries.") }
-                    ForEach(group.examGrades) { GradeRowView(grade: $0, style: .letter) }
-                case .ws:
-                    if group.wsGrades.isEmpty { emptyRow("No WS grade entries.") }
-                    ForEach(group.wsGrades) { GradeRowView(grade: $0, style: .percentage) }
-                }
-            }
-            .listRowBackground(Theme.surface)
+            Group { records(group) }
+                .listRowBackground(Theme.surface)
         }
         .navigationTitle(Format.titleCase(group.name))
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
-                    Button("View as Student", systemImage: "eye") { viewAsStudent(group) }
-                    Button("Set PIN", systemImage: "circle.grid.3x3") { showingSetPin = true }
+                    Button("View as Student", systemImage: "eye") {
+                        StudentActionSheets.recordViewAs(group, by: manager)
+                        viewAsTarget = group.asStudent
+                    }
+                    Button("Set PIN", systemImage: "circle.grid.3x3") { pinTarget = group.asStudent }
                     Button("Reset Password", systemImage: "key", role: .destructive) { confirmingReset = true }
                 } label: {
                     Image(systemName: "ellipsis.circle")
                         .accessibilityLabel("Student actions")
                 }
             }
-        }
-        .sheet(isPresented: $showingSetPin) {
-            SetPinSheet(student: group.asStudent, manager: manager) { model.notice = $0 }
         }
         .confirmationDialog(
             "Reset password for \(Format.titleCase(group.name))?",
@@ -101,11 +82,58 @@ struct ManagedStudentDetailView: View {
         } message: {
             Text("They will be prompted to set a new password on next login.")
         }
-        .fullScreenCover(isPresented: $viewingAsStudent) {
-            StudentDashboardView(student: group.asStudent, onExitViewAs: { viewingAsStudent = false })
-                .environmentObject(session)
-                .preferredColorScheme(.dark)
-                .tint(Theme.blush)
+        .modifier(StudentActionSheets(model: model, manager: manager, pinTarget: $pinTarget, viewAsTarget: $viewAsTarget))
+    }
+
+    // ── Records ───────────────────────────────────────────────────────────
+
+    /// The selected panel's rows. Shifts and DE hours are split into months
+    /// with a total; grade panels lead with the average.
+    @ViewBuilder
+    private func records(_ group: StudentGroup) -> some View {
+        switch panel {
+        case .timeclock:
+            if group.allEntries.isEmpty { emptyRow("No time punch entries.") }
+            ForEach(Sections.byMonth(group.allEntries, date: \.date, hours: { $0.workedHours ?? 0 })) { month in
+                Section {
+                    ForEach(month.items) { ShiftRow(entry: $0) }
+                } header: {
+                    SectionHeader(title: month.title, detail: "\(Format.hours(month.totalHours, precision: 1)) hrs")
+                }
+            }
+        case .de:
+            if let deHours {
+                if deHours.isEmpty { emptyRow("No DE hours entries.") }
+                ForEach(Sections.byMonth(deHours, date: \.date, hours: \.hours)) { month in
+                    Section {
+                        ForEach(month.items) { DeHoursRowView(entry: $0) }
+                    } header: {
+                        SectionHeader(title: month.title, detail: "\(Format.hours(month.totalHours, precision: 1)) hrs")
+                    }
+                }
+            } else {
+                emptyRow("Loading…")
+            }
+        case .exam:
+            gradeSection(group.examGrades, style: .letter, empty: "No exam grade entries.")
+        case .ws:
+            gradeSection(group.wsGrades, style: .percentage, empty: "No WS grade entries.")
+        }
+    }
+
+    @ViewBuilder
+    private func gradeSection(_ grades: [GradeEntry], style: GradesListView.Style, empty: String) -> some View {
+        if let average = Pace.average(grades) {
+            Section {
+                ForEach(grades) { GradeRowView(grade: $0, style: style) }
+            } header: {
+                SectionHeader(
+                    title: grades.count == 1 ? "1 grade" : "\(grades.count) grades",
+                    detail: "Average \(GradesListView.averageText(average, style: style))"
+                )
+            }
+        } else {
+            emptyRow(empty)
         }
     }
 
@@ -158,14 +186,6 @@ struct ManagedStudentDetailView: View {
     }
 
     // ── Actions ───────────────────────────────────────────────────────────
-
-    private func viewAsStudent(_ group: StudentGroup) {
-        API.audit(
-            .viewAsStudent, actor: manager, targetID: group.homebaseID, targetName: group.name,
-            description: "\(manager.name) viewed \(group.name)'s dashboard"
-        )
-        viewingAsStudent = true
-    }
 
     private func resetPassword(_ group: StudentGroup) {
         Task { @MainActor in
@@ -250,6 +270,36 @@ private struct DeHoursRowView: View {
 }
 
 // ── Set PIN ───────────────────────────────────────────────────────────────
+
+/// The Set PIN sheet and the read-only student dashboard, shared by the
+/// roster's swipe actions and the student detail menu.
+struct StudentActionSheets: ViewModifier {
+    @ObservedObject var model: ManagerModel
+    let manager: Student
+    @Binding var pinTarget: Student?
+    @Binding var viewAsTarget: Student?
+    @EnvironmentObject private var session: AppSession
+
+    func body(content: Content) -> some View {
+        content
+            .sheet(item: $pinTarget) { student in
+                SetPinSheet(student: student, manager: manager) { model.notice = $0 }
+            }
+            .fullScreenCover(item: $viewAsTarget) { student in
+                StudentDashboardView(student: student, onExitViewAs: { viewAsTarget = nil })
+                    .environmentObject(session)
+                    .preferredColorScheme(.dark)
+                    .tint(Theme.blush)
+            }
+    }
+
+    static func recordViewAs(_ group: StudentGroup, by manager: Student) {
+        API.audit(
+            .viewAsStudent, actor: manager, targetID: group.homebaseID, targetName: group.name,
+            description: "\(manager.name) viewed \(group.name)'s dashboard"
+        )
+    }
+}
 
 /// A manager sets a student's kiosk PIN without needing the current one.
 private struct SetPinSheet: View {
