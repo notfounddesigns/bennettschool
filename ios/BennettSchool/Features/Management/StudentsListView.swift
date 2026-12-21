@@ -68,6 +68,11 @@ struct StudentsListView: View {
                     Button("Start Timeclock Kiosk", systemImage: "clock.badge.checkmark") {
                         session.startKiosk(unlockedBy: manager)
                     }
+                    if let kind = BiometricLogin.offeredKind {
+                        Button("Turn Off \(kind.label) Sign-In", systemImage: kind.systemImage) {
+                            BiometricLogin.disable()
+                        }
+                    }
                     Button("Sign Out", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
                         session.signOut()
                     }

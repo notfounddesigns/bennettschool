@@ -9,8 +9,9 @@ import FoundationNetworking
 /// locally, so CI can capture screenshots without touching the live backend.
 /// None of this is compiled into release builds.
 enum PreviewScreen: String, CaseIterable {
-    case login, setPassword, dashboard, hours, examGrades, wsGrades, changePin
+    case login, loginBiometric, setPassword, dashboard, hours, examGrades, wsGrades, changePin
     case manager, managerStudent, managerReview, managerActivity
+    case managerAddEntry, managerEditShift, managerPhotos
     case kioskLocked, kioskPin, kioskActions, kioskSuccess
 
     static let current: PreviewScreen? =
@@ -49,6 +50,8 @@ enum PreviewData {
             return (200, shifts)
         case _ where path.hasSuffix("/timeclock_breaks"):
             return (200, #"[{"entry_id":"r2"}]"#)
+        case _ where path.hasSuffix("/timeclock_entries") && query.contains("clock_in_photo_path"):
+            return (200, #"[{"id":"e9","clock_in":"\#(day(1))T13:58:00+00:00","clock_out":"\#(day(1))T22:00:00+00:00","clock_in_photo_path":"101/1.jpg","clock_out_photo_path":"101/4.jpg","timeclock_breaks":[{"id":"b9","break_start":"\#(day(1))T17:00:00+00:00","break_end":"\#(day(1))T17:30:00+00:00","break_start_photo_path":"101/2.jpg","break_end_photo_path":"101/3.jpg"}]}]"#)
         case _ where path.hasSuffix("/timeclock_entries") && query.contains("auto_closed"):
             return (200, query.contains("id=in.")
                 ? #"[{"id":"r2","homebase_id":104,"date":"\#(day(2))","clock_in":"\#(day(2))T14:02:00+00:00","clock_out":"\#(day(2))T22:10:00+00:00","hours_worked":7.5,"auto_closed":false,"timeclock_breaks":[{"id":"b2","break_start":"\#(day(2))T17:30:00+00:00","break_end":"\#(day(2))T18:00:00+00:00","auto_closed":true}]}]"#

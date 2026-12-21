@@ -25,8 +25,6 @@ final class KioskModel: ObservableObject {
     @Published private(set) var actionLoading = false
     @Published private(set) var message = ""
     @Published private(set) var countdown: Countdown?
-    /// The photo saved with the punch just made, shown on the confirmation.
-    @Published private(set) var punchPhoto: UIImage?
 
     private let camera = PunchCamera()
     private var sceneActive = true
@@ -126,10 +124,9 @@ final class KioskModel: ObservableObject {
 
     /// Takes and uploads the punch photo. Nil when there is no camera frame
     /// or the upload fails; the punch still goes ahead without one.
-    private func capturePunchPhoto(for homebaseID: Int) async -> (path: String, image: UIImage?)? {
-        guard let jpeg = await camera.captureJPEG(),
-              let path = await API.uploadPunchPhoto(homebaseID, jpeg: jpeg) else { return nil }
-        return (path, UIImage(data: jpeg))
+    private func capturePunchPhoto(for homebaseID: Int) async -> String? {
+        guard let jpeg = await camera.captureJPEG() else { return nil }
+        return await API.uploadPunchPhoto(homebaseID, jpeg: jpeg)
     }
 
     /// A sound and, on iPhone, a haptic, so the result registers without
@@ -155,23 +152,10 @@ final class KioskModel: ObservableObject {
         await lookupPin()
         if screen == .kioskSuccess {
             await perform(.clockOut)
-            punchPhoto = Self.previewPhoto()
         }
         // Hold the screen still: stop the timers that would reset it.
         inactivityTask?.cancel()
         countdownTask?.cancel()
-    }
-
-    /// A stand-in for the camera, which the simulator does not have.
-    private static func previewPhoto() -> UIImage {
-        let size = CGSize(width: 480, height: 480)
-        return UIGraphicsImageRenderer(size: size).image { context in
-            UIColor(red: 0.42, green: 0.47, blue: 0.50, alpha: 1).setFill()
-            context.fill(CGRect(origin: .zero, size: size))
-            let symbol = UIImage(systemName: "person.fill")?
-                .withTintColor(UIColor(white: 1, alpha: 0.55), renderingMode: .alwaysOriginal)
-            symbol?.draw(in: CGRect(x: 110, y: 120, width: 260, height: 260))
-        }
     }
     #endif
 
@@ -221,8 +205,7 @@ final class KioskModel: ObservableObject {
         let openSession = session
 
         do {
-            let shot = await capturePunchPhoto(for: student.homebaseID)
-            let photo = shot?.path
+            let photo = await capturePunchPhoto(for: student.homebaseID)
             let success: String
             switch punch {
             case .clockIn:
@@ -244,7 +227,6 @@ final class KioskModel: ObservableObject {
             guard token == generation else { return }
             actionLoading = false
             message = success
-            punchPhoto = shot?.image
             step = .success
             playFeedback(success: true)
             startCountdown(3) { [weak self] in self?.reset() }
@@ -272,7 +254,6 @@ final class KioskModel: ObservableObject {
         student = nil
         session = nil
         message = ""
-        punchPhoto = nil
         actionLoading = false
     }
 

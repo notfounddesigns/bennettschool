@@ -21,6 +21,10 @@ final class AppSession: ObservableObject {
         didSet { UserDefaults.standard.set(kioskMode, forKey: Self.kioskModeKey) }
     }
 
+    /// Set after a password sign-in on a device with biometrics, so the app
+    /// can ask whether to use them next time. Held in memory only.
+    @Published var biometricOffer: BiometricLogin.Credentials?
+
     init() {
         kioskMode = UserDefaults.standard.bool(forKey: Self.kioskModeKey)
     }
@@ -51,11 +55,37 @@ final class AppSession: ObservableObject {
         switch try await API.login(first: parts.first, last: parts.last, password: password) {
         case .ok(let student):
             API.audit(.login, actor: student, description: "\(student.name) signed in")
+            rememberForBiometrics(BiometricLogin.Credentials(name: name, password: password))
             complete(student)
         case .firstTime(let student):
             API.audit(.login, actor: student, description: "\(student.name) signed in")
             phase = .settingPassword(student)
         }
+    }
+
+    /// Signs in with the name and password saved behind Face ID or Touch ID.
+    func signInWithBiometrics() async throws {
+        let label = BiometricLogin.kind?.label ?? "biometrics"
+        guard let saved = try await BiometricLogin.credentials(reason: "Sign in to Bennett School with \(label)") else {
+            return
+        }
+        try await signIn(name: saved.name, password: saved.password)
+    }
+
+    /// Keeps a saved sign-in current, or queues the offer to create one.
+    private func rememberForBiometrics(_ credentials: BiometricLogin.Credentials) {
+        guard BiometricLogin.kind != nil else { return }
+        if BiometricLogin.isEnabled(for: credentials.name) {
+            try? BiometricLogin.enable(credentials)
+        } else {
+            biometricOffer = credentials
+        }
+    }
+
+    func acceptBiometricOffer() {
+        guard let offer = biometricOffer else { return }
+        biometricOffer = nil
+        try? BiometricLogin.enable(offer)
     }
 
     func setPassword(_ password: String, for student: Student) async throws {
@@ -73,6 +103,7 @@ final class AppSession: ObservableObject {
     func startKiosk(unlockedBy manager: Student) {
         KioskModel.saveUnlockingManager(manager)
         Keychain.delete(Self.employeeKey)
+        biometricOffer = nil
         phase = .signedOut
         kioskMode = true
     }
@@ -82,6 +113,7 @@ final class AppSession: ObservableObject {
             API.audit(.logout, actor: student, description: "\(student.name) signed out")
         }
         Keychain.delete(Self.employeeKey)
+        biometricOffer = nil
         phase = .signedOut
     }
 }

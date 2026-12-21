@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// One student as a manager sees them: progress, shifts, DE hours and grades,
-/// with account actions in the toolbar.
+/// with account actions in the toolbar. Tapping a record edits it.
 struct ManagedStudentDetailView: View {
     enum Panel: String, CaseIterable, Identifiable {
         case timeclock = "Timeclock"
@@ -22,6 +22,15 @@ struct ManagedStudentDetailView: View {
     @State private var pinTarget: Student?
     @State private var viewAsTarget: Student?
     @State private var confirmingReset = false
+    @State private var editor: EntryEditorTarget?
+    @State private var photosFor: TimeclockStatusEntry?
+    @State private var pendingRemoval: Removal?
+
+    /// A record waiting on the "delete?" confirmation.
+    private enum Removal {
+        case de(DeEntry)
+        case grade(GradeEntry)
+    }
 
     var body: some View {
         Group {
@@ -37,6 +46,26 @@ struct ManagedStudentDetailView: View {
         }
         .navigationBarTitleDisplayMode(.inline)
         .task { deHours = try? await API.fetchDeHours(studentID) }
+    }
+
+    /// The kind of record the Add button starts on: whatever is on screen.
+    private var addKind: EntryKind {
+        switch panel {
+        case .timeclock: return .shift
+        case .de: return .de
+        case .exam: return .exam
+        case .ws: return .ws
+        }
+    }
+
+    /// Refreshes everything a saved or deleted record can change.
+    private func reload() {
+        Task { @MainActor in
+            async let roster: Void = model.load()
+            let fresh = try? await API.fetchDeHours(studentID)
+            await roster
+            if let fresh { deHours = fresh }
+        }
     }
 
     private func content(_ group: StudentGroup) -> some View {
@@ -59,6 +88,11 @@ struct ManagedStudentDetailView: View {
         }
         .navigationTitle(Format.titleCase(group.name))
         .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("Add Entry", systemImage: "plus") {
+                    editor = EntryEditorTarget(mode: .add(addKind))
+                }
+            }
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
                     Button("View as Student", systemImage: "eye") {
@@ -83,6 +117,21 @@ struct ManagedStudentDetailView: View {
             Text("They will be prompted to set a new password on next login.")
         }
         .modifier(StudentActionSheets(model: model, manager: manager, pinTarget: $pinTarget, viewAsTarget: $viewAsTarget))
+        .sheet(item: $editor) { target in
+            EntryEditorSheet(student: group.asStudent, manager: manager, mode: target.mode, onChanged: reload)
+        }
+        .sheet(item: $photosFor) { entry in
+            PunchPhotosSheet(studentName: group.name, entry: entry)
+        }
+        .confirmationDialog(
+            "Delete this entry?",
+            isPresented: Binding(get: { pendingRemoval != nil }, set: { if !$0 { pendingRemoval = nil } }),
+            titleVisibility: .visible
+        ) {
+            Button("Delete Entry", role: .destructive) { remove(group) }
+        } message: {
+            Text("It will no longer count toward the student's records.")
+        }
     }
 
     // ── Records ───────────────────────────────────────────────────────────
@@ -96,7 +145,13 @@ struct ManagedStudentDetailView: View {
             if group.allEntries.isEmpty { emptyRow("No time punch entries.") }
             ForEach(Sections.byMonth(group.allEntries, date: \.date, hours: { $0.workedHours ?? 0 })) { month in
                 Section {
-                    ForEach(month.items) { ShiftRow(entry: $0) }
+                    ForEach(month.items) { entry in
+                        ShiftRow(
+                            entry: entry,
+                            onEdit: { editor = EntryEditorTarget(mode: .shift(entry)) },
+                            onPhotos: { photosFor = entry }
+                        )
+                    }
                 } header: {
                     SectionHeader(title: month.title, detail: "\(Format.hours(month.totalHours, precision: 1)) hrs")
                 }
@@ -106,7 +161,16 @@ struct ManagedStudentDetailView: View {
                 if deHours.isEmpty { emptyRow("No DE hours entries.") }
                 ForEach(Sections.byMonth(deHours, date: \.date, hours: \.hours)) { month in
                     Section {
-                        ForEach(month.items) { DeHoursRowView(entry: $0) }
+                        ForEach(month.items) { entry in
+                            Button { editor = EntryEditorTarget(mode: .de(entry)) } label: {
+                                DeHoursRowView(entry: entry)
+                            }
+                            .buttonStyle(.plain)
+                            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                                Button("Delete", systemImage: "trash") { pendingRemoval = .de(entry) }
+                                    .tint(Theme.error)
+                            }
+                        }
                     } header: {
                         SectionHeader(title: month.title, detail: "\(Format.hours(month.totalHours, precision: 1)) hrs")
                     }
@@ -125,7 +189,17 @@ struct ManagedStudentDetailView: View {
     private func gradeSection(_ grades: [GradeEntry], style: GradesListView.Style, empty: String) -> some View {
         if let average = Pace.average(grades) {
             Section {
-                ForEach(grades) { GradeRowView(grade: $0, style: style) }
+                ForEach(grades) { grade in
+                    Button { editor = EntryEditorTarget(mode: .grade(grade)) } label: {
+                        GradeRowView(grade: grade, style: style)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                        Button("Delete", systemImage: "trash") { pendingRemoval = .grade(grade) }
+                            .tint(Theme.error)
+                    }
+                }
             } header: {
                 SectionHeader(
                     title: grades.count == 1 ? "1 grade" : "\(grades.count) grades",
@@ -187,6 +261,24 @@ struct ManagedStudentDetailView: View {
 
     // ── Actions ───────────────────────────────────────────────────────────
 
+    private func remove(_ group: StudentGroup) {
+        guard let removal = pendingRemoval else { return }
+        pendingRemoval = nil
+        Task { @MainActor in
+            do {
+                switch removal {
+                case .de(let entry):
+                    try await RecordRemoval.remove(entry, student: group.asStudent, by: manager)
+                case .grade(let grade):
+                    try await RecordRemoval.remove(grade, student: group.asStudent, by: manager)
+                }
+                reload()
+            } catch {
+                model.notice = error.localizedDescription
+            }
+        }
+    }
+
     private func resetPassword(_ group: StudentGroup) {
         Task { @MainActor in
             do {
@@ -205,36 +297,56 @@ struct ManagedStudentDetailView: View {
 
 // ── Rows ──────────────────────────────────────────────────────────────────
 
+/// A shift. Tapping it edits the times; the camera button shows the photos
+/// taken at each punch.
 private struct ShiftRow: View {
     let entry: TimeclockStatusEntry
+    let onEdit: () -> Void
+    let onPhotos: () -> Void
 
     var body: some View {
-        HStack(alignment: .top, spacing: 12) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(Format.simpleDate(entry.date))
-                    .font(.body.weight(.medium))
-                    .foregroundStyle(Theme.cream)
-                Text(entry.clockOut == nil
-                     ? "In at \(Format.punchTime(entry.clockIn)), not clocked out"
-                     : "\(Format.punchTime(entry.clockIn)) – \(Format.punchTime(entry.clockOut))")
-                    .font(.footnote)
-                    .foregroundStyle(Theme.muted)
-                if entry.breakStart != nil {
-                    Text(entry.breakEnd == nil
-                         ? "On break since \(Format.punchTime(entry.breakStart))"
-                         : "Break \(Format.punchTime(entry.breakStart)) – \(Format.punchTime(entry.breakEnd))")
-                        .font(.footnote)
-                        .foregroundStyle(Theme.muted)
+        HStack(alignment: .center, spacing: 12) {
+            Button(action: onEdit) {
+                HStack(alignment: .top, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(Format.simpleDate(entry.date))
+                            .font(.body.weight(.medium))
+                            .foregroundStyle(Theme.cream)
+                        Text(entry.clockOut == nil
+                             ? "In at \(Format.punchTime(entry.clockIn)), not clocked out"
+                             : "\(Format.punchTime(entry.clockIn)) – \(Format.punchTime(entry.clockOut))")
+                            .font(.footnote)
+                            .foregroundStyle(Theme.muted)
+                        if entry.breakStart != nil {
+                            Text(entry.breakEnd == nil
+                                 ? "On break since \(Format.punchTime(entry.breakStart))"
+                                 : "Break \(Format.punchTime(entry.breakStart)) – \(Format.punchTime(entry.breakEnd))")
+                                .font(.footnote)
+                                .foregroundStyle(Theme.muted)
+                        }
+                    }
+                    Spacer(minLength: 8)
+                    Text("\(Format.hours(entry.workedHours ?? 0, precision: 1)) hrs")
+                        .font(.body.weight(.medium))
+                        .foregroundStyle(Theme.cream)
+                        .monospacedDigit()
                 }
+                .contentShape(Rectangle())
+                .accessibilityElement(children: .combine)
+                .accessibilityHint("Edits this shift")
             }
-            Spacer(minLength: 8)
-            Text("\(Format.hours(entry.workedHours ?? 0, precision: 1)) hrs")
-                .font(.body.weight(.medium))
-                .foregroundStyle(Theme.cream)
-                .monospacedDigit()
+            .buttonStyle(.plain)
+
+            Button(action: onPhotos) {
+                Image(systemName: "camera")
+                    .font(.body)
+                    .frame(width: 40, height: 40)
+                    .background(Theme.surfaceRaised, in: Circle())
+            }
+            .buttonStyle(.borderless)
+            .accessibilityLabel("Punch photos")
         }
         .padding(.vertical, 2)
-        .accessibilityElement(children: .combine)
     }
 }
 
@@ -258,6 +370,7 @@ private struct DeHoursRowView: View {
                 .monospacedDigit()
         }
         .padding(.vertical, 2)
+        .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }
 
