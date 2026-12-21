@@ -23,7 +23,7 @@ jobs:
   build:
     name: Build for iOS Simulator
     runs-on: macos-26
-    timeout-minutes: 20
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
 
