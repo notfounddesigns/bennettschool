@@ -6,6 +6,21 @@ struct KioskView: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.dynamicTypeSize) private var typeSize
     @StateObject private var model = KioskModel()
+    @State private var gate: Gate?
+
+    /// What a manager's password is being asked for.
+    private enum Gate: String, Identifiable {
+        case lock, exit
+
+        var id: String { rawValue }
+        var title: String { self == .lock ? "Lock Kiosk" : "Exit Kiosk Mode" }
+        var buttonTitle: String { self == .lock ? "Lock Kiosk" : "Exit Kiosk Mode" }
+        var explanation: String {
+            self == .lock
+                ? "A manager must sign in to lock the timeclock."
+                : "A manager must sign in to take this device out of kiosk mode."
+        }
+    }
 
     /// On iPad the kiosk is used at arm's length, so everything is larger.
     private var isLarge: Bool { sizeClass == .regular }
@@ -44,7 +59,7 @@ struct KioskView: View {
 
             if !model.locked {
                 Button {
-                    model.lock()
+                    gate = .lock
                 } label: {
                     Label("Lock kiosk · \(Format.titleCase(model.manager?.name ?? ""))", systemImage: "lock")
                         .font(.footnote)
@@ -58,8 +73,14 @@ struct KioskView: View {
         .task {
             await model.restoreUnlock()
             #if DEBUG
-            if let screen = PreviewScreen.current { await model.applyPreview(screen) }
+            if let screen = PreviewScreen.current {
+                await model.applyPreview(screen)
+                if screen == .kioskLockPrompt { gate = .lock }
+            }
             #endif
+        }
+        .sheet(item: $gate) { gate in
+            gateSheet(gate)
         }
         .onChange(of: scenePhase, initial: true) { _, phase in
             model.setSceneActive(phase == .active)
@@ -89,11 +110,56 @@ struct KioskView: View {
             }
             .card()
 
-            Button("Exit kiosk mode") { appSession.kioskMode = false }
+            Button("Exit kiosk mode") {
+                // Free until a manager has set this device up as a kiosk.
+                if KioskModel.claimed { gate = .exit } else { exitKiosk(by: nil) }
+            }
                 .font(.footnote)
                 .foregroundStyle(Theme.muted)
                 .frame(minHeight: 44)
         }
+    }
+
+    private func exitKiosk(by manager: Student?) {
+        model.exitKiosk(by: manager)
+        appSession.kioskMode = false
+    }
+
+    /// Asks for a manager's name and password before locking or leaving.
+    private func gateSheet(_ gate: Gate) -> some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    Text(gate.explanation)
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.muted)
+
+                    CredentialsForm(buttonTitle: gate.buttonTitle) { name, password in
+                        let manager = try await model.verifyManager(name: name, password: password)
+                        await MainActor.run {
+                            self.gate = nil
+                            switch gate {
+                            case .lock: model.lock(by: manager)
+                            case .exit: exitKiosk(by: manager)
+                            }
+                        }
+                    }
+                }
+                .frame(maxWidth: Theme.formWidth)
+                .padding(24)
+                .frame(maxWidth: .infinity)
+            }
+            .background(Theme.background.ignoresSafeArea())
+            .navigationTitle(gate.title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { self.gate = nil }
+                }
+            }
+        }
+        .preferredColorScheme(.dark)
+        .tint(Theme.blush)
     }
 
     // ── Unlocked ──────────────────────────────────────────────────────────

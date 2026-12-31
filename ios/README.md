@@ -44,7 +44,13 @@ When a query or edge function changes on the web, change it here too.
 
 Tap **Use this device as the timeclock kiosk** on the sign-in screen (or
 **Start Timeclock Kiosk** in the manager's account menu). The device stays in kiosk
-mode across launches until someone locks it and taps **Exit kiosk mode**.
+mode across launches until a manager locks it and taps **Exit kiosk mode**.
+
+Once a manager has unlocked the kiosk, **Lock kiosk** and **Exit kiosk mode**
+each ask for a manager's name and password. Any manager's will do, and the
+check needs a network connection. On a device no manager has ever unlocked,
+**Exit kiosk mode** needs no password, so someone who opened the kiosk by
+mistake can back out.
 
 To stop students leaving the app, turn on Guided Access on the iPad
 (Settings → Accessibility → Guided Access), or use Single App Mode if the iPad
@@ -80,12 +86,6 @@ Each run uses the workflow run number as the build number. Raise
 
 ## What is left
 
-**Kiosk**
-
-- Require a manager password to lock or exit the kiosk. Today anyone can tap
-  **Lock kiosk** and then **Exit kiosk mode**; that never reveals an account,
-  but it stops the kiosk until a manager unlocks it again.
-
 **Not yet checked on a real device**
 
 - Saving, editing and deleting records
@@ -97,12 +97,10 @@ Each run uses the workflow run number as the build number. Raise
 - The Face ID / Touch ID prompt and sign-in
 - Roster tile filtering, the sort menu and swipe actions
 - Kiosk sound and haptic
+- Locking and exiting the kiosk with a manager's password
 
 **Backend**
 
-- The `audit_log` action constraint does not allow `timeclock_reviewed`, and
-  likely not the grade and DE hours removal actions either, so those audit
-  rows are rejected. The actions themselves still work.
 - Sign-in is trusted by the client. See "Before release".
 
 ## Before release

@@ -14,6 +14,7 @@ final class KioskModel: ObservableObject {
     }
 
     private static let managerKey = "kiosk_manager"
+    private static let claimedKey = "kiosk_claimed"
     private static let inactivitySeconds: Double = 7
 
     @Published private(set) var restoring = true
@@ -58,6 +59,34 @@ final class KioskModel: ObservableObject {
 
     static func saveUnlockingManager(_ manager: Student) {
         Keychain.save(manager, for: managerKey)
+        claimed = true
+    }
+
+    /// True once a manager has unlocked this device as a kiosk. From then on
+    /// leaving kiosk mode takes a manager's password. Before that it does
+    /// not, so someone who opened the kiosk by mistake can simply back out.
+    private(set) static var claimed: Bool {
+        get { UserDefaults.standard.bool(forKey: claimedKey) }
+        set { UserDefaults.standard.set(newValue, forKey: claimedKey) }
+    }
+
+    /// Checks a name and password and returns the account if it is a manager's.
+    func verifyManager(name: String, password: String) async throws -> Student {
+        guard let parts = Format.splitName(name) else {
+            throw APIError(message: "Please enter your first and last name.")
+        }
+        guard !password.isEmpty else {
+            throw APIError(message: "Please enter your password.")
+        }
+        switch try await API.login(first: parts.first, last: parts.last, password: password) {
+        case .firstTime:
+            throw APIError(message: "Set up your password in the main app before using the kiosk.")
+        case .ok(let student):
+            guard student.isManager else {
+                throw APIError(message: "Manager access is required.")
+            }
+            return student
+        }
     }
 
     /// Re-unlocks after a relaunch if a manager previously unlocked this device.
@@ -73,35 +102,36 @@ final class KioskModel: ObservableObject {
             return
         }
         manager = saved
+        // Covers kiosks that were set up before the exit password existed.
+        Self.claimed = true
         updateCamera()
     }
 
     func unlock(name: String, password: String) async throws {
-        guard let parts = Format.splitName(name) else {
-            throw APIError(message: "Please enter your first and last name.")
-        }
-        guard !password.isEmpty else {
-            throw APIError(message: "Please enter your password.")
-        }
-        switch try await API.login(first: parts.first, last: parts.last, password: password) {
-        case .firstTime:
-            throw APIError(message: "Set up your password in the main app before unlocking the kiosk.")
-        case .ok(let student):
-            guard student.isManager else {
-                throw APIError(message: "Manager access is required to unlock the kiosk.")
-            }
-            Self.saveUnlockingManager(student)
-            API.audit(.login, actor: student, description: "\(student.name) unlocked the timeclock kiosk")
-            manager = student
-            updateCamera()
-        }
+        let student = try await verifyManager(name: name, password: password)
+        Self.saveUnlockingManager(student)
+        API.audit(.login, actor: student, description: "\(student.name) unlocked the timeclock kiosk")
+        manager = student
+        updateCamera()
     }
 
-    func lock() {
-        if let manager {
-            API.audit(.logout, actor: manager, description: "\(manager.name) locked the timeclock kiosk")
+    /// Locks the kiosk. `authorizer` is the manager whose password allowed it.
+    func lock(by authorizer: Student) {
+        API.audit(.logout, actor: authorizer, description: "\(authorizer.name) locked the timeclock kiosk")
+        Keychain.delete(Self.managerKey)
+        manager = nil
+        reset()
+        updateCamera()
+    }
+
+    /// Clears the kiosk's saved state when the device leaves kiosk mode.
+    /// `authorizer` is nil only when no manager ever unlocked this device.
+    func exitKiosk(by authorizer: Student?) {
+        if let authorizer {
+            API.audit(.logout, actor: authorizer, description: "\(authorizer.name) took this device out of kiosk mode")
         }
         Keychain.delete(Self.managerKey)
+        Self.claimed = false
         manager = nil
         reset()
         updateCamera()
@@ -140,10 +170,11 @@ final class KioskModel: ObservableObject {
     /// Drives the kiosk straight to one screen for CI screenshots, using the
     /// sample data in `PreviewData` and leaving the camera off.
     func applyPreview(_ screen: PreviewScreen) async {
-        let kioskScreens: [PreviewScreen] = [.kioskPin, .kioskActions, .kioskSuccess]
+        let kioskScreens: [PreviewScreen] = [.kioskPin, .kioskActions, .kioskSuccess, .kioskLockPrompt]
         guard kioskScreens.contains(screen) else { return }
         cameraEnabled = false
         manager = PreviewData.manager
+        if screen == .kioskLockPrompt { return }
         if screen == .kioskPin {
             pin = "123"
             return

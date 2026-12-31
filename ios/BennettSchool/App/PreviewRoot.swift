@@ -53,7 +53,7 @@ struct PreviewRoot: View {
             StudentEditorSheet(manager: PreviewData.manager, mode: .edit(PreviewData.student)) { _, _ in }
         case .managerExport:
             ExportSheet()
-        case .kioskLocked, .kioskPin, .kioskActions, .kioskSuccess:
+        case .kioskLocked, .kioskPin, .kioskActions, .kioskSuccess, .kioskLockPrompt:
             KioskView()
         }
     }
