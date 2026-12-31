@@ -46,6 +46,7 @@ favicon.ico
 | `set-password` | POST | Sets your own password, or (manager) adds a student or resets a password |
 | `set-pin` / `change-pin` | POST | Sets or changes a timeclock PIN: your own, or anyone's for a manager |
 | `admin-profile` | POST | Manager only: rename a student, change their role, remove them, clear their password |
+| `purge-departed-students` | POST | Scheduled: deletes the records of students who left more than `retention_days` ago |
 | `homebase` | GET | Proxy to HomeBase API (e.g. `?resource=employees`) |
 | `sync-hours-by-date` | POST | Pulls timecards from HomeBase for a given date and inserts into `hours` |
 
@@ -60,6 +61,14 @@ favicon.ico
 The source for the functions above is in `supabase/functions/`. They are deployed to Supabase by hand from those files.
 
 Both session migrations are applied to the live project (2026-12-31). `src/sql/20261231170000_session_tokens.sql` added the sessions table and `has_pin`. `src/sql/20261231170100_lock_profile_credentials.sql` made the token mandatory, hid `password_hash` and `pin_hash` from the publishable key, and stopped direct writes to `profiles`; the steps to undo it are at the top of that file.
+
+### Record retention
+
+When a student is removed from the roster, `profiles.deactivated_at` records the date (a trigger keeps it; adding them back clears it). Once they have been gone longer than the retention period, their punch photos, hours, timeclock entries, grades, needs-attention items and account are deleted, and the removal is noted in the activity log.
+
+- **The period** is the `retention_days` row in the `settings` table, currently `90`. To change it: `UPDATE public.settings SET value = '365' WHERE key = 'retention_days';`. Anything that is not a whole number of 30 or more turns removal off. The privacy policy (`public/privacy.html`, marked `RETENTION-DAYS`) states the number too, so change both.
+- **The job** is the `purge-departed-students` edge function, which only runs with the key stored in `settings.purge_key`. Send `{"dry_run": true}` to see who is due without deleting anything.
+- **The schedule** is `src/sql/20261231180100_schedule_record_retention.sql`. It is **not applied yet**, so nothing is deleted until it is. The first migration and the function are live (applied 2026-12-31).
 
 ## Screens & Logic
 

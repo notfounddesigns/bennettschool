@@ -1221,7 +1221,7 @@ export type AuditAction =
   | 'timeclock_reviewed'
   | 'role_change'
   | 'pin_reset' | 'password_reset' | 'password_clear'
-  | 'student_removed' | 'student_reactivated'
+  | 'student_removed' | 'student_reactivated' | 'student_purged'
   | 'needs_attention_resolved' | 'needs_attention_resolve_all'
   | 'view_as_student';
 

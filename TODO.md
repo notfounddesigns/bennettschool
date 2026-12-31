@@ -4,6 +4,18 @@
 
 - [ ] Click outside to close modals
 
+- [ ] Create a plan to redo the BSC website (https://www.bscdecatur.com/) from scratch
+  - It is currently built with a site builder and hosted there (which one is not known yet)
+  - Goal: build it from scratch in this repo and host it from here, so everything runs from this repo
+  - The site accepts payments, so the plan has to cover how those are handled
+  - [ ] Find out which site builder and payment provider it uses, and what the site contains (pages, forms, payments)
+
+- [ ] Punch photos: face check, and no photo icon where there is no photo
+  - [ ] Do not show the icon to view a punch photo when no photo exists for that time punch (Web & iOS)
+  - [ ] Submit each captured time punch photo to an Edge function that runs a face detection algorithm on it
+    - Face detected: do nothing for now. Future: run facial recognition to ensure the user matches
+    - Face not detected: insert a "Needs Review" item saying a time punch photo was captured with no face detected
+
 - [ ] Create TODO items for system cutover (Homebase -> Internal Timeclock System)
   - [ ] Shooting for July 1 "system cutover"
   - [ ] All students will ONLY clock in/out & start/end break with internal timeclock system
@@ -20,20 +32,31 @@
 
 - [ ] Need some protection logic around time punches
   - [ ] Need a lower limit and upper limit for time punches, i.e. if a user attempts to record a time punch before 7a or after 7p it is flagged for "Needs Attention". For now, the time punch is still allowed
-  - [ ] Need a function to run nightly to check for students that did not clock out.
-    - Should run nightly at 9p CST
-    - If any students are found to still be clocked in, they are automatically clocked out with their clock out time being 5p (same day)
-    - This should be flagged for a "Needs Attention" so a manager can correctly adjust the timesheet
+
+- [ ] Record retention (see "Record retention" in `README.md`)
+  - [ ] Confirm the retention period with Brittanie (set to 90 days for now) and that deleting a former student's hours after it is allowed
+  - [ ] Apply `src/sql/20261231180100_schedule_record_retention.sql` to turn the nightly removal on. Until then nothing is deleted
+
+- [ ] Lock down the rest of the data to signed-in users: hours, grades, timeclock entries, punch photos, the activity log and the exports are still open to the public key (on hold)
 
 ---
 
 ## Bugs
 
-- [ ] Non-unique "match" updates — updateGradeEntry matches on (homebase_id, date, project, category) and      updateTimeclockEntry on (homebase_id, clock_in). Neither is a unique key, so a single edit can silently update multiple rows. Grades are the real exposure (a student can have duplicate date/project/category rows).
+- [ ] Non-unique "match" update — `updateTimeclockEntry` in `src/lib/api.ts` matches on (homebase_id, clock_in), which is not a unique key. Nothing calls it any more (edits go through `updateTimeclockEntryById`), so delete it
 
 ---
 
 ## Refactor / Code Quality
+
+- [ ] Finish the web Vue refactor (branch `vue-only`, plan in its `REFACTOR.md`)
+  - [ ] Bring the branch up to date with `main`: it is 38 commits behind and has none of the sign-in session changes, so account changes made from it are refused by the live backend
+  - [ ] Is the current test suite solid enough that once the code refactor is finished a successful test pass should mean everything is working? Not yet: see the notes below
+    - 113 tests pass (dashboard 83, timeclock 30). They cover the stores, API helpers, router guards, the login view, the Needs Review tab and the PIN pad
+    - Dashboard line coverage is about 41%. Every add/edit dialog, the student drawer, the activity log tab and the manager view are at or near 0% of functions
+    - All network calls are mocked, so nothing checks the app against the real database or edge functions, and nothing runs in a real browser
+    - [ ] Add component tests for the dialogs and the student drawer
+    - [ ] Add a small browser (end-to-end) suite for the main paths: sign in, set password, student dashboard, add/edit a punch, grades, export, kiosk punch
 
 - [ ] Find areas in the codebase that can be refactored for code quality, maintainability, or performance related reasons
   - [ ] Can `index.html` be split into smaller components?

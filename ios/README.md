@@ -16,6 +16,10 @@ as the web portal and has no third-party dependencies.
 | Management dashboard: live updates to clock status, hours and Needs Review while the app is open | Managers | Built |
 | Management dashboard: compare view | Managers | Not planned |
 
+The installation and user guide for students and staff is `public/guide.html`,
+served at `https://dashboard.bscdecatur.com/guide.html`. Update it when a
+screen or a label changes.
+
 ## Running it
 
 1. Open `BennettSchool.xcodeproj` in Xcode 26 or later.
@@ -113,13 +117,14 @@ Each run uses the workflow run number as the build number. Raise
 
 ## Before release
 
-- App Store submission has not been started: screenshots, description,
-  privacy details and review.
-- Apple requires the iOS 27 SDK from April 2027, so both workflows need a
-  newer Xcode before then.
-- The app icon is the school monogram enlarged from `public/nav-logo.png`.
-  Replace `Assets.xcassets/AppIcon.appiconset/AppIcon.png` with a 1024×1024
-  export of the original artwork when one is available.
+- App Store submission: the listing text, privacy answers, review notes and
+  screenshot plan are drafted in `AppStore.md`, which also lists what the
+  school still has to supply (privacy policy URL, support URL, a review
+  account). Nothing has been entered in App Store Connect.
+- Both workflows build with Xcode 27 and the iOS 27 SDK, which Apple requires
+  from April 2027.
+- The app icon is the school's 1024×1024 monogram artwork, with no
+  transparency, as the App Store requires.
 - Sign-in now issues a server session, and passwords, PINs and student
   accounts are changed only through functions that check it. The data tables
   (hours, grades, timeclock, needs-attention, activity log) are still read
