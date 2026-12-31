@@ -68,7 +68,7 @@ When a student is removed from the roster, `profiles.deactivated_at` records the
 
 - **The period** is the `retention_days` row in the `settings` table, currently `90`. To change it: `UPDATE public.settings SET value = '365' WHERE key = 'retention_days';`. Anything that is not a whole number of 30 or more turns removal off. The privacy policy (`public/privacy.html`, marked `RETENTION-DAYS`) states the number too, so change both.
 - **The job** is the `purge-departed-students` edge function, which only runs with the key stored in `settings.purge_key`. Send `{"dry_run": true}` to see who is due without deleting anything.
-- **The schedule** is `src/sql/20261231180100_schedule_record_retention.sql`. It is **not applied yet**, so nothing is deleted until it is.
+- **The schedule** is `src/sql/20261231180100_schedule_record_retention.sql`. It is **not applied yet**, so nothing is deleted until it is. The first migration and the function are live (applied 2026-12-31).
 
 ## Screens & Logic
 

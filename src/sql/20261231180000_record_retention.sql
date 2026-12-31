@@ -27,6 +27,7 @@
 -- deletes those and then calls remove_student_records.
 --
 -- Nothing is deleted by applying this migration. Safe to re-run.
+-- Applied to the live project on 2026-12-31.
 -- ============================================================================
 
 ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS deactivated_at timestamptz;
