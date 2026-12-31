@@ -101,9 +101,6 @@ Each run uses the workflow run number as the build number. Raise
 
 **Backend**
 
-- The `audit_log` action constraint does not allow `timeclock_reviewed`, and
-  likely not the grade and DE hours removal actions either, so those audit
-  rows are rejected. The actions themselves still work.
 - Sign-in is trusted by the client. See "Before release".
 
 ## Before release
