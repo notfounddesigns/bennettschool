@@ -341,6 +341,7 @@ struct AuditLogRecord: Decodable, Equatable, Identifiable {
         "password_clear": "Reset a password",
         "student_removed": "Removed a student",
         "student_reactivated": "Reactivated a student",
+        "student_purged": "Removed a former student’s records",
         "needs_attention_resolved": "Resolved a Needs Attention item",
         "needs_attention_resolve_all": "Resolved all Needs Attention items",
         "view_as_student": "Viewed a student dashboard",

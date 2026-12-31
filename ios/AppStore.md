@@ -15,15 +15,26 @@ distribution" support page.
 sign-in, and there is no way to create an account in the app. See "Review
 account" below.
 
+## URLs for App Store Connect
+
+| Field | URL |
+|---|---|
+| Privacy policy | https://dashboard.bscdecatur.com/privacy.html |
+| Support | https://dashboard.bscdecatur.com/support.html |
+| Marketing (optional) | https://www.bscdecatur.com/ |
+
+The two pages are `public/privacy.html` and `public/support.html` and go live
+when this is merged. The policy is a plain-language draft and should be read
+by someone at the school first. It says records are deleted 90 days after a
+student leaves; see "Record retention" in `../README.md` for how that works
+and how to change the number.
+
 ## Still needed from the school
 
-- The details to fill into the two web pages: `[EMAIL]`, `[PHONE]`, the
-  school's address, `[DATE]`, and how long records are kept (`[RETENTION]`).
-  The pages are `public/privacy.html` and `public/support.html`, served from
-  the portal's own address as `/privacy.html` and `/support.html`. The policy
-  is a plain-language draft and should be read by someone at the school
-  before it is published.
-- A review account, and a contact name, phone number and email for App Review.
+- Confirmation of the retention period, and that deleting a former student's
+  hours after it is allowed by the state board and any accreditor.
+- A review account, and a contact email for App Review (name and phone:
+  Brittanie O'Neal, 256-762-1452).
 - The original app icon artwork at 1024×1024 (on its way). The current icon
   is the web logo enlarged.
 - Copyright line, for example `2027 Bennett Cosmetology School`.
