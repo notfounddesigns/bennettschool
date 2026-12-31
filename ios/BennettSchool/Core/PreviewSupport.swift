@@ -12,7 +12,7 @@ enum PreviewScreen: String, CaseIterable {
     case login, loginBiometric, setPassword, dashboard, hours, examGrades, wsGrades, changePin
     case manager, managerStudent, managerReview, managerActivity
     case managerAddEntry, managerEditShift, managerPhotos, managerAddStudent, managerEditStudent, managerExport, managerAttention
-    case kioskLocked, kioskPin, kioskActions, kioskSuccess
+    case kioskLocked, kioskPin, kioskActions, kioskSuccess, kioskLockPrompt
 
     static let current: PreviewScreen? =
         UserDefaults.standard.string(forKey: "uiPreview").flatMap(PreviewScreen.init(rawValue:))
