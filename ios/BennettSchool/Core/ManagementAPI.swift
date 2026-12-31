@@ -106,6 +106,24 @@ extension API {
         }
     }
 
+    /// The month's attendance workbook (.xlsx), built by the same edge
+    /// function the web portal downloads from.
+    static func exportAttendance(month: Int, year: Int) async throws -> Data {
+        let failure = APIError(message: "Export failed. Please try again.")
+        let result: (data: Data, status: Int)
+        do {
+            result = try await db.fetch("export-hours", query: [
+                URLQueryItem(name: "month", value: String(month)),
+                URLQueryItem(name: "year", value: String(year)),
+            ])
+        } catch {
+            throw failure
+        }
+        // Every .xlsx file is a zip archive, which starts with "PK".
+        guard (200..<300).contains(result.status), result.data.starts(with: [0x50, 0x4B]) else { throw failure }
+        return result.data
+    }
+
     static func fetchAuditLog(limit: Int = 200) async throws -> [AuditLogRecord] {
         try await db.select("audit_log", [
             .select("id,actor_id,actor_name,action,target_id,target_name,description,created_at"),

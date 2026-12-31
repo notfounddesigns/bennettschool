@@ -11,7 +11,7 @@ import FoundationNetworking
 enum PreviewScreen: String, CaseIterable {
     case login, loginBiometric, setPassword, dashboard, hours, examGrades, wsGrades, changePin
     case manager, managerStudent, managerReview, managerActivity
-    case managerAddEntry, managerEditShift, managerPhotos, managerAddStudent, managerEditStudent
+    case managerAddEntry, managerEditShift, managerPhotos, managerAddStudent, managerEditStudent, managerExport
     case kioskLocked, kioskPin, kioskActions, kioskSuccess
 
     static let current: PreviewScreen? =

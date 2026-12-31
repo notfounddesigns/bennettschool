@@ -66,6 +66,14 @@ struct SupabaseREST {
         return try await send(request)
     }
 
+    /// Calls an edge function that answers a GET with a file.
+    func fetch(_ function: String, query: [URLQueryItem]) async throws -> (data: Data, status: Int) {
+        var request = makeRequest(path: "functions/v1/\(function)", query: query)
+        // Building a report takes longer than an ordinary query.
+        request.timeoutInterval = 60
+        return try await send(request)
+    }
+
     // ── Storage ───────────────────────────────────────────────────────────
 
     func upload(bucket: String, path: String, data: Data, contentType: String) async throws {

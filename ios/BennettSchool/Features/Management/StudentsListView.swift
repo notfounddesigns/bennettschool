@@ -12,6 +12,7 @@ struct StudentsListView: View {
     @State private var pinTarget: Student?
     @State private var viewAsTarget: Student?
     @State private var addingStudent = false
+    @State private var exporting = false
 
     private var sort: RosterSort { RosterSort(rawValue: sortRaw) ?? .status }
 
@@ -69,6 +70,8 @@ struct StudentsListView: View {
             }
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
+                    Button("Export Attendance", systemImage: "square.and.arrow.up") { exporting = true }
+                        .disabled(model.groups.isEmpty)
                     Button("Start Timeclock Kiosk", systemImage: "clock.badge.checkmark") {
                         session.startKiosk(unlockedBy: manager)
                     }
@@ -87,6 +90,7 @@ struct StudentsListView: View {
             }
         }
         .modifier(StudentActionSheets(model: model, manager: manager, pinTarget: $pinTarget, viewAsTarget: $viewAsTarget))
+        .sheet(isPresented: $exporting) { ExportSheet() }
         .sheet(isPresented: $addingStudent) {
             StudentEditorSheet(manager: manager, mode: .add) { saved, message in
                 Task { @MainActor in
