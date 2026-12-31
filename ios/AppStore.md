@@ -33,8 +33,8 @@ and how to change the number.
 
 - Confirmation of the retention period, and that deleting a former student's
   hours after it is allowed by the state board and any accreditor.
-- A review account, and a contact email for App Review (name and phone:
-  Brittanie O'Neal, 256-762-1452).
+- A contact email for App Review (name and phone: Brittanie O'Neal,
+  256-762-1452).
 - Copyright line, for example `2027 Bennett Cosmetology School`.
 
 ## Listing
@@ -134,23 +134,23 @@ judgement call. Check it against the privacy policy before submitting.
 
 ## Review account
 
-There is no restricted or read-only kind of account today. The roles are
-Student, CIT, Admin and Test, and only Admin opens the staff screens, where
-every student's records are visible.
+Created on the live project on 2026-12-31: **Review Student** (first name
+`Review`, last name `Student`), role Test, with a password and a 6-digit
+kiosk PIN. The password and PIN are not kept in this repository; enter them
+in App Store Connect under App Review Information, and put the PIN in the
+review notes. A manager can reset either from the staff screens.
 
-- **Student account (recommended).** An ordinary student named for the
-  purpose, with a few sample hours and grades and a PIN. It shows the
-  reviewer the student screens and the kiosk and nothing about anyone else.
-  The staff screens are then explained in the review notes; Apple may ask a
-  follow-up question about them.
-- **Admin account.** Covers every screen, but the reviewer sees real
-  students' names, hours, grades and punch photos, and could change them.
-- A staff account that sees only sample students would need new work in the
-  app and the backend. It does not exist.
-
-A review student would also appear in the roster, the exports and the
-needs-attention list unless it is left out of them, the way the existing test
-accounts are.
+- It is an ordinary non-staff account, so the reviewer sees the student
+  screens and the kiosk and nothing about anyone else. The staff screens are
+  explained in the review notes; Apple may ask a follow-up about them.
+- Sample data: 17 days of punches (30 Nov to 22 Dec 2026, no photos), three
+  distance-education entries and seven grades.
+- The Test role keeps it out of the nightly "did not clock in" check. It
+  still appears in the staff roster and the monthly export, labelled Test,
+  because the student dashboard reads its totals from the same view the
+  roster uses.
+- Punches the reviewer makes on the kiosk are real entries on this account.
+- To remove it later, remove the student from the roster in the portal.
 
 ## Screenshots
 
