@@ -26,6 +26,7 @@ struct StudentDashboardView: View {
     var onExitViewAs: (() -> Void)? = nil
     @EnvironmentObject private var session: AppSession
     @StateObject private var model = DashboardModel()
+    @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var showingChangePin = false
     @State private var notice: String?
 
@@ -50,11 +51,23 @@ struct StudentDashboardView: View {
                         .card()
                     }
 
-                    progressCard
-                    monthCards
-                    tableLinks
+                    if sizeClass == .regular {
+                        // iPad: totals on the left, this month and the record
+                        // lists on the right, rather than one narrow column.
+                        HStack(alignment: .top, spacing: 16) {
+                            progressCard
+                            VStack(spacing: 16) {
+                                monthCards
+                                tableLinks
+                            }
+                        }
+                    } else {
+                        progressCard
+                        monthCards
+                        tableLinks
+                    }
                 }
-                .frame(maxWidth: Theme.contentWidth)
+                .frame(maxWidth: sizeClass == .regular ? Theme.wideContentWidth : Theme.contentWidth)
                 .padding(20)
                 .frame(maxWidth: .infinity)
             }

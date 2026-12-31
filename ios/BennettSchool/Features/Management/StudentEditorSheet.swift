@@ -111,7 +111,13 @@ struct StudentEditorSheet: View {
             }
             .interactiveDismissDisabled(saving)
             .task { await loadRoles() }
-            .onAppear { if editing == nil { focus = .first } }
+            .onAppear {
+                #if DEBUG
+                // Screenshots are taken without the keyboard covering the form.
+                if PreviewScreen.current != nil { return }
+                #endif
+                if editing == nil { focus = .first }
+            }
         }
     }
 

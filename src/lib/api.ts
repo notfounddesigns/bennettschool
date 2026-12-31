@@ -813,19 +813,6 @@ export async function removeStudent(homebaseId: number): Promise<void> {
   await adminProfile(homebaseId, { is_active: false }, 'Failed to remove student');
 }
 
-export async function updateTimeclockEntry(
-  homebaseId: number,
-  originalClockIn: string,
-  updates: { clock_in?: string; clock_out?: string | null }
-): Promise<void> {
-  const { error } = await supabase
-    .from('timeclock_entries')
-    .update(updates)
-    .eq('homebase_id', homebaseId)
-    .eq('clock_in', originalClockIn);
-  if (error) throw new Error('Failed to update timeclock entry');
-}
-
 export interface TimeclockEntryDetail {
   id: string;
   clock_in: string;
