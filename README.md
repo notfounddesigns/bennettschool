@@ -62,6 +62,10 @@ The source for the functions above is in `supabase/functions/`. They are deploye
 
 Both session migrations are applied to the live project (2026-12-31). `src/sql/20261231170000_session_tokens.sql` added the sessions table and `has_pin`. `src/sql/20261231170100_lock_profile_credentials.sql` made the token mandatory, hid `password_hash` and `pin_hash` from the publishable key, and stopped direct writes to `profiles`; the steps to undo it are at the top of that file.
 
+### Test accounts
+
+An account with the Test role (`roles.role_id = 99`) signs in and punches like a student but is left out of the roster (`profiles_view`), clock status (`timeclock_status`), the monthly export (`monthly_hours_view`), Needs Review and the nightly attendance check. A signed-in student's own totals come from `student_totals_view`, which includes Test accounts, so such an account still sees its own dashboard. The App Review account is one of these.
+
 ### Record retention
 
 When a student is removed from the roster, `profiles.deactivated_at` records the date (a trigger keeps it; adding them back clears it). Once they have been gone longer than the retention period, their punch photos, hours, timeclock entries, grades, needs-attention items and account are deleted, and the removal is noted in the activity log.

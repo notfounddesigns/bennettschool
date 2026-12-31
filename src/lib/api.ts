@@ -109,7 +109,9 @@ export async function fetchStudentDashboard(employeeUserId: number): Promise<Stu
     { data: gradesData, error: gradesError },
   ] = await Promise.all([
     supabase
-      .from('profiles_view')
+      // Not profiles_view: that leaves Test-role accounts out, and they still
+      // need their own totals.
+      .from('student_totals_view')
       .select(`homebase_id, name, total_hrs, hrs_to_graduate, percent_complete`)
       .eq('homebase_id', employeeUserId)
       .single(),

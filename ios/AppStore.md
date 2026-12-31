@@ -29,13 +29,19 @@ by someone at the school first. It says records are deleted 90 days after a
 student leaves; see "Record retention" in `../README.md` for how that works
 and how to change the number.
 
+## App Review contact and copyright
+
+| Field | Value |
+|---|---|
+| Contact name | Brittanie O'Neal |
+| Contact phone | 256-762-1452 |
+| Contact email | bennettcosmetology@gmail.com |
+| Copyright | 2027 Bennett Cosmetology School |
+
 ## Still needed from the school
 
 - Confirmation of the retention period, and that deleting a former student's
   hours after it is allowed by the state board and any accreditor.
-- A contact email for App Review (name and phone: Brittanie O'Neal,
-  256-762-1452).
-- Copyright line, for example `2027 Bennett Cosmetology School`.
 
 ## Listing
 
@@ -138,19 +144,23 @@ Created on the live project on 2026-12-31: **Review Student** (first name
 `Review`, last name `Student`), role Test, with a password and a 6-digit
 kiosk PIN. The password and PIN are not kept in this repository; enter them
 in App Store Connect under App Review Information, and put the PIN in the
-review notes. A manager can reset either from the staff screens.
+review notes.
 
 - It is an ordinary non-staff account, so the reviewer sees the student
   screens and the kiosk and nothing about anyone else. The staff screens are
   explained in the review notes; Apple may ask a follow-up about them.
 - Sample data: 17 days of punches (30 Nov to 22 Dec 2026, no photos), three
   distance-education entries and seven grades.
-- The Test role keeps it out of the nightly "did not clock in" check. It
-  still appears in the staff roster and the monthly export, labelled Test,
-  because the student dashboard reads its totals from the same view the
-  roster uses.
+- Accounts with the Test role are left out of the staff roster, the clock
+  status and overview totals, the monthly export, Needs Review and the
+  nightly attendance check
+  (`../src/sql/20261231190000_hide_test_role.sql`). The account still sees
+  its own hours and grades when signed in. Its sign-ins do appear in the
+  activity log.
+- Because it is not in the roster, staff cannot open, edit or remove it in
+  the app. Its password and PIN can be changed by signing in as it; anything
+  else is done in the database.
 - Punches the reviewer makes on the kiosk are real entries on this account.
-- To remove it later, remove the student from the roster in the portal.
 
 ## Screenshots
 
