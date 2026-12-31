@@ -119,9 +119,8 @@ Each run uses the workflow run number as the build number. Raise
   account). Nothing has been entered in App Store Connect.
 - Both workflows build with Xcode 27 and the iOS 27 SDK, which Apple requires
   from April 2027.
-- The app icon is the school monogram enlarged from `public/nav-logo.png`.
-  Replace `Assets.xcassets/AppIcon.appiconset/AppIcon.png` with a 1024×1024
-  export of the original artwork when one is available.
+- The app icon is the school's 1024×1024 monogram artwork, with no
+  transparency, as the App Store requires.
 - Sign-in now issues a server session, and passwords, PINs and student
   accounts are changed only through functions that check it. The data tables
   (hours, grades, timeclock, needs-attention, activity log) are still read

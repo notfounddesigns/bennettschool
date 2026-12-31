@@ -35,8 +35,6 @@ and how to change the number.
   hours after it is allowed by the state board and any accreditor.
 - A review account, and a contact email for App Review (name and phone:
   Brittanie O'Neal, 256-762-1452).
-- The original app icon artwork at 1024×1024 (on its way). The current icon
-  is the web logo enlarged.
 - Copyright line, for example `2027 Bennett Cosmetology School`.
 
 ## Listing
