@@ -59,7 +59,7 @@ favicon.ico
 
 The source for the functions above is in `supabase/functions/`. They are deployed to Supabase by hand from those files.
 
-Sessions are rolled out in two steps. `src/sql/20261231170000_session_tokens.sql` is applied: tokens are issued and checked, but callers without one are still served. `src/sql/20261231170100_lock_profile_credentials.sql` is **not applied yet**: it makes the token mandatory, hides `password_hash` and `pin_hash` from the publishable key, and stops direct writes to `profiles`. Apply it once the web portal and iOS app that send tokens are released.
+Both session migrations are applied to the live project (2026-12-31). `src/sql/20261231170000_session_tokens.sql` added the sessions table and `has_pin`. `src/sql/20261231170100_lock_profile_credentials.sql` made the token mandatory, hid `password_hash` and `pin_hash` from the publishable key, and stopped direct writes to `profiles`; the steps to undo it are at the top of that file.
 
 ## Screens & Logic
 

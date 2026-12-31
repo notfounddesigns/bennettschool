@@ -101,11 +101,12 @@ Each run uses the workflow run number as the build number. Raise
 
 **Backend**
 
-- The account lock-down is not switched on yet. The app already signs in
-  with a server session and sends it with every password, PIN and student
-  change, but the server still accepts callers without one so older clients
-  keep working. Applying `src/sql/20261231170100_lock_profile_credentials.sql`
-  once this build and the matching web portal are out ends that.
+- The account lock-down is applied (2026-12-31). Password, PIN and student
+  changes need the server session the app gets at sign-in, and the
+  publishable key can no longer read password or PIN hashes or write to
+  `profiles`. Manager actions (add, rename, change role, remove, reset
+  password) have not been tried against the live backend with a real manager
+  sign-in since.
 - Hours, grades, timeclock entries, punch photos, the activity log and the
   export are still open to anyone holding the publishable key. See "Before
   release".
