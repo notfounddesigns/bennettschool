@@ -348,7 +348,7 @@ struct ManagedStudentDetailView: View {
 // ── Rows ──────────────────────────────────────────────────────────────────
 
 /// A shift. Tapping it edits the times; the camera button shows the photos
-/// taken at each punch.
+/// taken at each punch, and is left out when the shift has none.
 private struct ShiftRow: View {
     let entry: TimeclockStatusEntry
     let onEdit: () -> Void
@@ -387,14 +387,16 @@ private struct ShiftRow: View {
             }
             .buttonStyle(.plain)
 
-            Button(action: onPhotos) {
-                Image(systemName: "camera")
-                    .font(.body)
-                    .frame(width: 40, height: 40)
-                    .background(Theme.surfaceRaised, in: Circle())
+            if entry.hasPhoto {
+                Button(action: onPhotos) {
+                    Image(systemName: "camera")
+                        .font(.body)
+                        .frame(width: 40, height: 40)
+                        .background(Theme.surfaceRaised, in: Circle())
+                }
+                .buttonStyle(.borderless)
+                .accessibilityLabel("Punch photos")
             }
-            .buttonStyle(.borderless)
-            .accessibilityLabel("Punch photos")
         }
         .padding(.vertical, 2)
     }

@@ -312,12 +312,14 @@ export interface TimeclockStatusEntry {
   is_clocked_in: boolean;
   on_break: boolean;
   worked_hours: number | null;
+  /** Whether any punch in the shift saved a photo. */
+  has_photo: boolean;
 }
 
 export async function fetchCurrentStudents(): Promise<TimeclockStatusEntry[]> {
   const { data, error } = await supabase
     .from('timeclock_status')
-    .select(`homebase_id, name, date, clock_in, clock_out, is_clocked_in, on_break, break_start, break_end, worked_hours`)
+    .select(`homebase_id, name, date, clock_in, clock_out, is_clocked_in, on_break, break_start, break_end, worked_hours, has_photo`)
     .order('clock_in', { ascending: false });
 
   if (error) throw new Error('Failed to load timeclock entries');
@@ -1140,7 +1142,8 @@ export type NeedsAttentionType =
   | 'no_clock_out'
   | 'no_break_end'
   | 'no_timepunch_image'
-  | 'timepunch_image_mismatch';
+  | 'timepunch_image_mismatch'
+  | 'no_face_in_photo';
 
 export interface NeedsAttentionRecord {
   id: string;

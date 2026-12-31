@@ -148,6 +148,7 @@ const ATTENTION_TYPE_LABELS: Record<NeedsAttentionType, string> = {
   no_break_end: 'Break not ended yesterday',
   no_timepunch_image: 'Missing punch photo yesterday',
   timepunch_image_mismatch: 'Punch photo mismatch',
+  no_face_in_photo: 'No face in punch photo',
 };
 
 type ClockedInStatus = 'Clocked In' | 'Clocked Out' | 'On Break' | 'Clocked Out';
