@@ -1,9 +1,9 @@
 -- ============================================================================
 -- Migration 8: lock profile credentials
 -- ============================================================================
--- Run this only after the web portal and iOS app that send session tokens are
--- released (see migration 7). Clients older than that stop being able to set
--- passwords or PINs, or edit, add and remove students, once this is applied.
+-- Applied to the live project on 2026-12-31, after the web portal that sends
+-- session tokens was deployed (see migration 7). Clients older than that can
+-- no longer set passwords or PINs, or edit, add and remove students.
 --
 --   1. The password and PIN functions refuse callers without a valid session.
 --   2. The public key can no longer read password_hash or pin_hash.
