@@ -50,13 +50,19 @@ jobs:
       # skipping betas and release candidates.
       - name: Select Xcode 27
         run: |
-          xcode="$(
-            for app in /Applications/Xcode_27*.app; do
-              real="$(realpath "$app")"
-              case "$real" in *[Bb]eta*|*Release_Candidate*) continue ;; esac
-              echo "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$real/Contents/version.plist") $real"
-            done | sort -V | tail -1 | cut -d' ' -f2-
-          )"
+          # The newest released Xcode 27. Written without "case" inside "$( )",
+          # which the runner's bash 3.2 cannot parse.
+          xcode=""
+          newest=""
+          for app in /Applications/Xcode_27*.app; do
+            real="$(realpath "$app")"
+            if echo "$real" | grep -qiE 'beta|Release_Candidate'; then continue; fi
+            version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$real/Contents/Info.plist")"
+            if [ "$(printf '%s\n%s\n' "$newest" "$version" | sort -V | tail -1)" != "$newest" ]; then
+              xcode="$real"
+              newest="$version"
+            fi
+          done
           if [ -z "$xcode" ]; then
             echo "::error::No released Xcode 27 on this runner: $(ls /Applications | grep -i xcode | tr '\n' ' ')"
             exit 1
