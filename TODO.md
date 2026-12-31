@@ -4,7 +4,11 @@
 
 - [ ] Click outside to close modals
 
-- [ ] iOS installation and user guide
+- [ ] Create a plan to redo the BSC website (https://www.bscdecatur.com/) from scratch
+  - It is currently built with a site builder and hosted there (which one is not known yet)
+  - Goal: build it from scratch in this repo and host it from here, so everything runs from this repo
+  - The site accepts payments, so the plan has to cover how those are handled
+  - [ ] Find out which site builder and payment provider it uses, and what the site contains (pages, forms, payments)
 
 - [ ] Punch photos: face check, and no photo icon where there is no photo
   - [ ] Do not show the icon to view a punch photo when no photo exists for that time punch (Web & iOS)

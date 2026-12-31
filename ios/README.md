@@ -16,6 +16,10 @@ as the web portal and has no third-party dependencies.
 | Management dashboard: live updates to clock status, hours and Needs Review while the app is open | Managers | Built |
 | Management dashboard: compare view | Managers | Not planned |
 
+The installation and user guide for students and staff is `public/guide.html`,
+served at `https://dashboard.bscdecatur.com/guide.html`. Update it when a
+screen or a label changes.
+
 ## Running it
 
 1. Open `BennettSchool.xcodeproj` in Xcode 26 or later.
