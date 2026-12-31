@@ -16,7 +16,8 @@ permissions:
 jobs:
   testflight:
     name: Archive and upload to TestFlight
-    runs-on: macos-26
+    # GitHub's macOS 27 image, the one that carries Xcode 27.
+    runs-on: xcode-27
     timeout-minutes: 30
     env:
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
@@ -44,12 +45,20 @@ jobs:
           chmod 600 "$key"
           echo "ASC_KEY_PATH=$key" >> "$GITHUB_ENV"
 
-      # App Store Connect only accepts builds made with the iOS 26 SDK or later.
-      - name: Select Xcode 26
+      # From April 2027 App Store Connect only accepts builds made with the
+      # iOS 27 SDK or later. Picks the newest released Xcode 27 on the runner,
+      # skipping betas and release candidates.
+      - name: Select Xcode 27
         run: |
-          xcode="$(ls -d /Applications/Xcode_26*.app | grep -vi beta | sort -V | tail -1)"
+          xcode="$(
+            for app in /Applications/Xcode_27*.app; do
+              real="$(realpath "$app")"
+              case "$real" in *[Bb]eta*|*Release_Candidate*) continue ;; esac
+              echo "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$real/Contents/version.plist") $real"
+            done | sort -V | tail -1 | cut -d' ' -f2-
+          )"
           if [ -z "$xcode" ]; then
-            echo "::error::No Xcode 26 on this runner: $(ls /Applications | grep -i xcode | tr '\n' ' ')"
+            echo "::error::No released Xcode 27 on this runner: $(ls /Applications | grep -i xcode | tr '\n' ' ')"
             exit 1
           fi
           sudo xcode-select -s "$xcode"

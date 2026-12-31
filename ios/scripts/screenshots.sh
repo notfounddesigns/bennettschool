@@ -1,5 +1,6 @@
 #!/bin/bash
-# Captures every screen of the app on an iPhone and an iPad simulator.
+# Captures every screen of the app on an iPhone, an iPad and, where the Xcode
+# has one, an iPhone Duo simulator, at the sizes the App Store accepts.
 # Usage: screenshots.sh <path to BennettSchool.app> <output directory>
 set -euo pipefail
 
@@ -46,7 +47,16 @@ capture() {
   xcrun simctl delete "$udid"
 }
 
-capture iphone "$(pick_device "iPhone 17" "iPhone 16" "iPhone 15")"
-capture ipad "$(pick_device "iPad Pro 11-inch (M5)" "iPad Pro 11-inch (M4)" "iPad Air 11-inch (M3)" "iPad Air 11-inch (M2)" "iPad (10th generation)")"
+# These sizes are the ones App Store Connect asks for: an iPhone with Dynamic
+# Island (medium display) and a 13-inch iPad. See ios/AppStore.md.
+capture iphone "$(pick_device "iPhone 17" "iPhone 18 Pro" "iPhone 16")"
+capture ipad "$(pick_device "iPad Pro 13-inch (M5)" "iPad Pro 13-inch (M4)" "iPad Air 13-inch (M4)" "iPad Air 13-inch (M3)")"
+
+# Required from April 2027 for builds made with the iOS 27.1 SDK or later.
+if duo="$(pick_device "iPhone Duo" 2>/dev/null)"; then
+  capture duo "$duo"
+else
+  echo "== duo: no iPhone Duo simulator on this Xcode, skipped"
+fi
 
 ls -l "$OUT"

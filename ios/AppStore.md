@@ -1,0 +1,165 @@
+# App Store submission
+
+Everything needed to fill in App Store Connect for the first release, and
+what is still missing. The text here is a draft to edit, not final copy.
+
+## Decide first
+
+**Public listing or unlisted.** The app is only useful to Bennett students
+and staff. Apple offers unlisted distribution for apps like this: the app goes
+through normal review and installs from an App Store link, but does not appear
+in search or charts. It is requested from Apple after the app record exists. A
+public listing also works, but App Review can question an app the general
+public cannot use.
+
+**What the reviewer signs in with.** App Review needs a working sign-in, and
+there is no way to create an account in the app. A manager account would show
+the reviewer real student records. The safer route is a dedicated review
+account (see "Review notes"), which the school has to create.
+
+## Still needed from the school
+
+- A privacy policy URL. Required for every app; there is none yet.
+- A support URL (a contact page or email page is enough).
+- A review account, and a contact name, phone number and email for App Review.
+- The original app icon artwork at 1024×1024. The current icon is the web
+  logo enlarged.
+- Copyright line, for example `2027 Bennett Cosmetology School`.
+
+## Listing
+
+| Field | Draft |
+|---|---|
+| Name (30 characters max) | Bennett School Portal |
+| Subtitle (30 max) | Hours, grades and timeclock |
+| Primary category | Education |
+| Secondary category | Productivity |
+| Price | Free |
+| Availability | United States |
+| Bundle ID | `com.bscdecatur.portal` |
+| Version | 1.0 |
+
+**Promotional text** (170 max)
+
+> Check your hours and grades, see how close you are to graduating, and clock
+> in at school.
+
+**Description**
+
+> The Bennett School Portal is for students and staff of Bennett Cosmetology
+> School.
+>
+> Students
+> - See total hours, hours this month and progress toward graduation
+> - Review in-person and distance-education hours day by day
+> - Check exam and worksheet grades
+> - Set or change the PIN used at the school timeclock
+> - Sign in with Face ID or Touch ID
+>
+> Timeclock
+> - Turn a shared iPad into the school timeclock
+> - Clock in and out and take breaks with a PIN
+>
+> Staff
+> - See who is clocked in, with live updates
+> - Review and correct timeclock entries, hours and grades
+> - Add students and manage their accounts
+> - Export monthly attendance
+>
+> An account from Bennett Cosmetology School is required. Accounts are
+> created by the school and cannot be created in the app.
+
+**Keywords** (100 characters max, comma separated)
+
+`cosmetology,beauty school,student portal,hours,timeclock,attendance,grades,clock in`
+
+## App privacy answers
+
+These match `BennettSchool/PrivacyInfo.xcprivacy`. The app has no ads, no
+analytics and no third-party SDKs, and does not track.
+
+| Data type | Collected | Linked to the user | Used for tracking | Purpose |
+|---|---|---|---|---|
+| Name | Yes | Yes | No | App functionality |
+| User ID | Yes | Yes | No | App functionality |
+| Photos or videos | Yes | Yes | No | App functionality |
+| Other user content | Yes | Yes | No | App functionality |
+
+- **Photos** are the timeclock punch photos: one per clock in, clock out and
+  break, taken on the kiosk and visible only to managers.
+- **Other user content** is the hours and grades staff enter.
+- The saved sign-in, and the name and password kept for Face ID, stay in the
+  device Keychain and are not collected.
+
+Whether "other user content" is the right label for hours and grades is a
+judgement call. Check it against the privacy policy before submitting.
+
+## Other App Store Connect answers
+
+- **Export compliance:** the app uses only the encryption built into iOS
+  (HTTPS). `ITSAppUsesNonExemptEncryption` is already set to `NO`, so no
+  question is asked on upload.
+- **Age rating:** answer "None" to every content question. No web browsing,
+  no user-to-user messaging, no purchases.
+- **Content rights:** no third-party content.
+- **Advertising identifier:** not used.
+- **Account deletion:** Apple requires in-app account deletion when an app
+  lets people create accounts. This app does not, since the school creates
+  them, so no deletion flow is built. Say so in the review notes.
+
+## Review notes (draft)
+
+> This app is for students and staff of Bennett Cosmetology School. Accounts
+> are created by the school; there is no sign-up in the app.
+>
+> Sign in with: [first and last name] / [password]
+>
+> Timeclock kiosk: tap "Use this device as the timeclock kiosk" on the sign-in
+> screen and unlock it with the same account. A student clocks in with the PIN
+> [PIN]. The camera is used only on this screen, to take a photo with each
+> punch.
+>
+> Face ID is optional and only replaces typing the password.
+
+For the review account, a manager account covers every screen but shows real
+records. If that is not acceptable, give a student account plus a note that
+staff screens need a staff account, and expect a follow-up question.
+
+## Screenshots
+
+Apple requires at least one iPhone screenshot (Dynamic Island, medium
+display) and, because the app runs on iPad, one for the 13-inch iPad. Up to
+10 per size.
+
+The **iOS build** workflow produces them: run it from the Actions tab with
+"Capture screenshots" ticked and download the `ios-screenshots` artifact. The
+screens show sample data, not real students.
+
+| Files | Device | App Store slot |
+|---|---|---|
+| `iphone-*.png` | iPhone 17 | iPhone 6.3" |
+| `ipad-*.png` | iPad Pro 13-inch | iPad 13" |
+| `duo-*.png` | iPhone Duo | iPhone Duo (required from April 2027 for builds made with the iOS 27.1 SDK or later) |
+
+Suggested set, in order:
+
+1. `dashboard` — hours and graduation progress
+2. `hours` — day-by-day hours
+3. `examGrades` — grades
+4. `kioskPin` — the timeclock
+5. `manager` — the roster with clock status
+6. `managerStudent` — one student's records
+7. `managerAttention` — needs-attention items
+
+Leave out the sign-in and password screens. The files are raw captures with
+no device frame or caption, which App Store Connect accepts as they are.
+
+## Steps
+
+1. In App Store Connect, create the app record with the bundle ID above.
+2. Run the **iOS TestFlight** workflow to upload a build.
+3. Test that build on a device (see "What is left" in `README.md`).
+4. Fill in the listing, privacy answers and review notes from this file.
+5. Upload the screenshots.
+6. If going unlisted, request it from Apple before releasing.
+7. Submit for review.

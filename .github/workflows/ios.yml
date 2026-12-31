@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
     inputs:
       screenshots:
-        description: Capture screenshots of every screen
+        description: Capture screenshots of every screen, at App Store sizes
         type: boolean
         default: false
 
@@ -27,18 +27,27 @@ permissions:
 jobs:
   build:
     name: Build for iOS Simulator
-    runs-on: macos-26
+    # GitHub's macOS 27 image, the one that carries Xcode 27.
+    runs-on: xcode-27
     # Covers the optional screenshot run; the build alone takes a few minutes.
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
 
-      # App Store Connect only accepts builds made with the iOS 26 SDK or later.
-      - name: Select Xcode 26
+      # From April 2027 App Store Connect only accepts builds made with the
+      # iOS 27 SDK or later. Picks the newest released Xcode 27 on the runner,
+      # skipping betas and release candidates.
+      - name: Select Xcode 27
         run: |
-          xcode="$(ls -d /Applications/Xcode_26*.app | grep -vi beta | sort -V | tail -1)"
+          xcode="$(
+            for app in /Applications/Xcode_27*.app; do
+              real="$(realpath "$app")"
+              case "$real" in *[Bb]eta*|*Release_Candidate*) continue ;; esac
+              echo "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$real/Contents/version.plist") $real"
+            done | sort -V | tail -1 | cut -d' ' -f2-
+          )"
           if [ -z "$xcode" ]; then
-            echo "::error::No Xcode 26 on this runner: $(ls /Applications | grep -i xcode | tr '\n' ' ')"
+            echo "::error::No released Xcode 27 on this runner: $(ls /Applications | grep -i xcode | tr '\n' ' ')"
             exit 1
           fi
           sudo xcode-select -s "$xcode"
