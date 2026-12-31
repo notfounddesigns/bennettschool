@@ -19,6 +19,8 @@ enum Theme {
     /// Forms and cards stay readable on iPad by not stretching edge to edge.
     static let formWidth: CGFloat = 420
     static let contentWidth: CGFloat = 640
+    /// Two-column layouts on iPad.
+    static let wideContentWidth: CGFloat = 960
 }
 
 extension Color {

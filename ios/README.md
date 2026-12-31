@@ -118,9 +118,13 @@ Each run uses the workflow run number as the build number. Raise
 ## Before release
 
 - App Store submission: the listing text, privacy answers, review notes and
-  screenshot plan are drafted in `AppStore.md`, which also lists what the
-  school still has to supply (privacy policy URL, support URL, a review
-  account). Nothing has been entered in App Store Connect.
+  screenshot plan are in `AppStore.md`. The privacy policy, support page and
+  user guide are live, and the review account exists. What is left is
+  entering it all in App Store Connect and asking for unlisted distribution.
+- Screenshots: `scripts/screenshots.sh` captures every screen on an iPhone,
+  a 13-inch iPad and the iPhone Duo's outer display. The Duo's inner display
+  cannot be captured from the command line and nobody has looked at the app
+  on it yet. Apple requires Duo screenshots from April 2027.
 - Both workflows build with Xcode 27 and the iOS 27 SDK, which Apple requires
   from April 2027.
 - The app icon is the school's 1024×1024 monogram artwork, with no

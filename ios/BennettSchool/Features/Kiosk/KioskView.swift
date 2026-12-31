@@ -25,15 +25,26 @@ struct KioskView: View {
     /// On iPad the kiosk is used at arm's length, so everything is larger.
     private var isLarge: Bool { sizeClass == .regular }
 
+    /// The time the kiosk clock shows. In screenshot mode it is fixed at 9:41
+    /// so it agrees with the status bar the screenshot script sets.
+    private func clockDate(_ now: Date) -> Date {
+        #if DEBUG
+        if PreviewScreen.current != nil {
+            return Calendar.current.date(bySettingHour: 9, minute: 41, second: 0, of: now) ?? now
+        }
+        #endif
+        return now
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             TimelineView(.periodic(from: .now, by: 1)) { context in
                 VStack(spacing: 2) {
-                    Text(Format.time(context.date))
+                    Text(Format.time(clockDate(context.date)))
                         .font(.system(size: isLarge ? 72 : 44, weight: .semibold, design: .serif))
                         .foregroundStyle(Theme.cream)
                         .monospacedDigit()
-                    Text(Format.longDate(context.date))
+                    Text(Format.longDate(clockDate(context.date)))
                         .font(.subheadline)
                         .foregroundStyle(Theme.muted)
                 }
