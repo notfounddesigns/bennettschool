@@ -344,30 +344,16 @@ extension API {
     }
 
     static func updateStudentName(_ homebaseID: Int, name: String) async throws {
-        struct Body: Encodable { let name: String }
-        do {
-            try await db.update("profiles", matching: [.eq("homebase_id", homebaseID)], Body(name: name))
-        } catch {
-            throw APIError(message: "Failed to update name")
-        }
+        try await adminProfile(homebaseID, ProfileChanges(name: name), fallback: "Failed to update name")
     }
 
     static func updateStudentRole(_ homebaseID: Int, roleID: Int) async throws {
-        struct Body: Encodable { let role_id: Int }
-        do {
-            try await db.update("profiles", matching: [.eq("homebase_id", homebaseID)], Body(role_id: roleID))
-        } catch {
-            throw APIError(message: "Failed to update role")
-        }
+        try await adminProfile(homebaseID, ProfileChanges(role_id: roleID), fallback: "Failed to update role")
     }
 
     /// Takes the student off the roster. Their profile and hours are kept.
     static func removeStudent(_ homebaseID: Int) async throws {
-        do {
-            try await db.update("profiles", matching: [.eq("homebase_id", homebaseID)], Deactivate())
-        } catch {
-            throw APIError(message: "Failed to remove student")
-        }
+        try await adminProfile(homebaseID, ProfileChanges(is_active: false), fallback: "Failed to remove student")
     }
 
     private struct Deactivate: Encodable {

@@ -101,7 +101,14 @@ Each run uses the workflow run number as the build number. Raise
 
 **Backend**
 
-- Sign-in is trusted by the client. See "Before release".
+- The account lock-down is not switched on yet. The app already signs in
+  with a server session and sends it with every password, PIN and student
+  change, but the server still accepts callers without one so older clients
+  keep working. Applying `src/sql/20261231170100_lock_profile_credentials.sql`
+  once this build and the matching web portal are out ends that.
+- Hours, grades, timeclock entries, punch photos, the activity log and the
+  export are still open to anyone holding the publishable key. See "Before
+  release".
 
 ## Before release
 
@@ -112,6 +119,9 @@ Each run uses the workflow run number as the build number. Raise
 - The app icon is the school monogram enlarged from `public/nav-logo.png`.
   Replace `Assets.xcassets/AppIcon.appiconset/AppIcon.png` with a 1024×1024
   export of the original artwork when one is available.
-- The app uses the same publishable key and client-side role check as the web
-  portal. Moving both to per-user sessions with row-level security is the main
-  backend change to make before public distribution.
+- Sign-in now issues a server session, and passwords, PINs and student
+  accounts are changed only through functions that check it. The data tables
+  (hours, grades, timeclock, needs-attention, activity log) are still read
+  and written with the publishable key alone, and which screens a user sees
+  is still decided in the app. Putting those tables behind per-user rules is
+  the main backend change left before public distribution.

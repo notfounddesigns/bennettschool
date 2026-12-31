@@ -5,6 +5,9 @@ import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY, PROXY, AUTH_HEADERS } from '
 export interface LoginResult {
   result: 'first_time' | 'ok';
   student: Student;
+  // Proves to the server who is signed in. Absent only if the server could
+  // not start a session.
+  token?: string;
   // The auth-login function nests its error under `data`; a few paths return a
   // flat `error`. Read both so real messages surface instead of a generic one.
   data?: { error?: string };
@@ -295,11 +298,7 @@ export async function fetchRoles(): Promise<Role[]> {
 }
 
 export async function updateStudentRole(homebaseId: number, roleId: number): Promise<void> {
-  const { error } = await supabase
-    .from('profiles')
-    .update({ role_id: roleId })
-    .eq('homebase_id', homebaseId);
-  if (error) throw new Error('Failed to update role');
+  await adminProfile(homebaseId, { role_id: roleId }, 'Failed to update role');
 }
 
 export interface TimeclockStatusEntry {
@@ -523,11 +522,76 @@ export async function updateDeHoursEntry(
   if (error) throw new Error('Failed to update DE hours entry');
 }
 
+// ── Session ───────────────────────────────────────────────────────────────
+// auth-login returns a token that the account functions (passwords, PINs,
+// student changes) require, so the server decides who is asking.
+const SESSION_TOKEN_KEY = 'session_token';
+
+export function sessionToken(): string | null {
+  return localStorage.getItem(SESSION_TOKEN_KEY);
+}
+
+export function saveSessionToken(token: string | undefined): void {
+  if (token) localStorage.setItem(SESSION_TOKEN_KEY, token);
+  else localStorage.removeItem(SESSION_TOKEN_KEY);
+}
+
+// The account behind the saved token, straight from the server, or null when
+// the token is missing, expired or belongs to a removed account.
+export async function fetchSessionStudent(): Promise<Student | null> {
+  const token = sessionToken();
+  if (!token) return null;
+  const res = await fetch(`${PROXY}/auth-session`, {
+    method: 'POST',
+    headers: AUTH_HEADERS,
+    body: JSON.stringify({ session_token: token }),
+  });
+  if (res.status === 401) return null;
+  if (!res.ok) throw new Error('Could not check your session.');
+  const data = await res.json() as { student?: Student };
+  return data.student ?? null;
+}
+
+// Ends the portal's session on the server. The saved token is cleared either way.
+export async function endSession(): Promise<void> {
+  const token = sessionToken();
+  saveSessionToken(undefined);
+  await discardSession(token);
+}
+
+// Ends a session without touching the portal's saved token. The kiosk uses
+// this: it signs a manager in only to check them, and never keeps the session.
+export async function discardSession(token: string | null | undefined): Promise<void> {
+  if (!token) return;
+  await fetch(`${PROXY}/auth-session`, {
+    method: 'POST',
+    headers: AUTH_HEADERS,
+    body: JSON.stringify({ session_token: token, action: 'logout' }),
+  });
+}
+
+// Manager-only profile changes, checked on the server against the session.
+async function adminProfile(
+  homebaseId: number,
+  changes: { name?: string; role_id?: number; is_active?: boolean; clear_password?: boolean },
+  fallback: string,
+): Promise<void> {
+  const res = await fetch(`${PROXY}/admin-profile`, {
+    method: 'POST',
+    headers: AUTH_HEADERS,
+    body: JSON.stringify({ session_token: sessionToken(), homebase_id: homebaseId, ...changes }),
+  });
+  if (res.ok) return;
+  const data = await res.json().catch(() => null) as { error?: string } | null;
+  // Session and permission problems carry a message worth showing.
+  throw new Error(res.status === 401 || res.status === 403 ? data?.error ?? fallback : fallback);
+}
+
 export async function loginEmployee(
   first: string,
   last: string,
   password: string,
-): Promise<{ result: 'first_time' | 'ok'; student: Student }> {
+): Promise<{ result: 'first_time' | 'ok'; student: Student; token?: string }> {
   const res = await fetch(`${PROXY}/auth-login`, {
     method: 'POST',
     headers: AUTH_HEADERS,
@@ -550,18 +614,19 @@ export async function setEmployeePassword(
   const res = await fetch(`${PROXY}/set-password`, {
     method: 'POST',
     headers: AUTH_HEADERS,
-    body: JSON.stringify({ homebase_id: String(homebaseId), password, name: fullName }),
+    body: JSON.stringify({
+      homebase_id: String(homebaseId),
+      password,
+      name: fullName,
+      session_token: sessionToken(),
+    }),
   });
   const data = await res.json() as { error?: string };
   if (!res.ok) throw new Error(data.error ?? 'Could not save password. Please try again.');
 }
 
 export async function clearStudentPassword(homebaseId: number): Promise<void> {
-  const { error } = await supabase
-    .from('profiles')
-    .update({ password_hash: null })
-    .eq('homebase_id', homebaseId);
-  if (error) throw new Error(error.message);
+  await adminProfile(homebaseId, { clear_password: true }, 'Failed to reset password');
 }
 
 export async function exportStudents(month: number, year: number): Promise<Blob> {
@@ -708,7 +773,7 @@ export async function setStudentPin(homebaseId: number, pin: string): Promise<vo
   const res = await fetch(`${PROXY}/set-pin`, {
     method: 'POST',
     headers: AUTH_HEADERS,
-    body: JSON.stringify({ homebase_id: homebaseId, pin }),
+    body: JSON.stringify({ homebase_id: homebaseId, pin, session_token: sessionToken() }),
   });
   const data = await res.json() as { error?: string };
   if (!res.ok) throw new Error(data.error ?? 'Failed to set PIN');
@@ -717,36 +782,33 @@ export async function setStudentPin(homebaseId: number, pin: string): Promise<vo
 export async function studentHasPin(homebaseId: number): Promise<boolean> {
   const { data } = await supabase
     .from('profiles')
-    .select('pin_hash')
+    .select('has_pin')
     .eq('homebase_id', homebaseId)
     .maybeSingle();
-  return !!(data as { pin_hash: string | null } | null)?.pin_hash;
+  return !!(data as { has_pin: boolean | null } | null)?.has_pin;
 }
 
 export async function changeStudentPin(homebaseId: number, currentPin: string, newPin: string): Promise<void> {
   const res = await fetch(`${PROXY}/change-pin`, {
     method: 'POST',
     headers: AUTH_HEADERS,
-    body: JSON.stringify({ homebase_id: homebaseId, current_pin: currentPin, new_pin: newPin }),
+    body: JSON.stringify({
+      homebase_id: homebaseId,
+      current_pin: currentPin,
+      new_pin: newPin,
+      session_token: sessionToken(),
+    }),
   });
   const data = await res.json() as { error?: string };
   if (!res.ok) throw new Error(data.error ?? 'Failed to change PIN');
 }
 
 export async function updateStudentName(homebaseId: number, name: string): Promise<void> {
-  const { error } = await supabase
-    .from('profiles')
-    .update({ name })
-    .eq('homebase_id', homebaseId);
-  if (error) throw new Error('Failed to update name');
+  await adminProfile(homebaseId, { name }, 'Failed to update name');
 }
 
 export async function removeStudent(homebaseId: number): Promise<void> {
-  const { error } = await supabase
-    .from('profiles')
-    .update({ is_active: false })
-    .eq('homebase_id', homebaseId);
-  if (error) throw new Error('Failed to remove student');
+  await adminProfile(homebaseId, { is_active: false }, 'Failed to remove student');
 }
 
 export async function updateTimeclockEntry(

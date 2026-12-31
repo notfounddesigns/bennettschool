@@ -41,8 +41,11 @@ favicon.ico
 
 | Function | Method | Description |
 |---|---|---|
-| `auth-login` | POST | Validates name + password, returns employee object |
-| `set-password` | POST | Sets password on first login |
+| `auth-login` | POST | Validates name + password, returns the employee object and a session token |
+| `auth-session` | POST | Returns the account behind a session token, or ends the session (`action: "logout"`) |
+| `set-password` | POST | Sets your own password, or (manager) adds a student or resets a password |
+| `set-pin` / `change-pin` | POST | Sets or changes a timeclock PIN: your own, or anyone's for a manager |
+| `admin-profile` | POST | Manager only: rename a student, change their role, remove them, clear their password |
 | `homebase` | GET | Proxy to HomeBase API (e.g. `?resource=employees`) |
 | `sync-hours-by-date` | POST | Pulls timecards from HomeBase for a given date and inserts into `hours` |
 
@@ -50,7 +53,13 @@ favicon.ico
 
 1. User enters full name + password → `POST /auth-login`
 2. If `result === 'first_time'` → redirect to Set Password screen
-3. On successful login, employee object stored in `localStorage` and used to render the appropriate dashboard
+3. On successful login, the employee object and the session token are stored in `localStorage`
+4. On reload, `auth-session` turns the token back into the account and role. The stored employee object is never trusted on its own.
+5. Password, PIN and student-account changes send the token (`session_token`), and the function checks who is asking
+
+The source for the functions above is in `supabase/functions/`. They are deployed to Supabase by hand from those files.
+
+Sessions are rolled out in two steps. `src/sql/20261231170000_session_tokens.sql` is applied: tokens are issued and checked, but callers without one are still served. `src/sql/20261231170100_lock_profile_credentials.sql` is **not applied yet**: it makes the token mandatory, hides `password_hash` and `pin_hash` from the publishable key, and stops direct writes to `profiles`. Apply it once the web portal and iOS app that send tokens are released.
 
 ## Screens & Logic
 

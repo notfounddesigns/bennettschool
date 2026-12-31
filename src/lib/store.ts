@@ -80,6 +80,7 @@ export function createAppStore(): AppStore {
       this.currentEmployee = null;
       this.impersonating = null;
       localStorage.removeItem('employee');
+      localStorage.removeItem('session_token');
     },
 
     // Enter "view as student" mode. Does not touch currentEmployee/localStorage,

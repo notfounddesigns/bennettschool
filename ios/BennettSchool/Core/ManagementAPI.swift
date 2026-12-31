@@ -197,18 +197,10 @@ extension API {
 
     /// Clears the password so the student creates a new one at next sign-in.
     static func clearPassword(_ homebaseID: Int) async throws {
-        struct Body: Encodable {
-            enum CodingKeys: String, CodingKey { case password_hash }
-            func encode(to encoder: Encoder) throws {
-                var container = encoder.container(keyedBy: CodingKeys.self)
-                try container.encodeNil(forKey: .password_hash)
-            }
-        }
-        do {
-            try await db.update("profiles", matching: [.eq("homebase_id", homebaseID)], Body())
-        } catch {
-            throw APIError(message: "Failed to reset password. Please try again.")
-        }
+        try await adminProfile(
+            homebaseID, ProfileChanges(clear_password: true),
+            fallback: "Failed to reset password. Please try again."
+        )
     }
 }
 

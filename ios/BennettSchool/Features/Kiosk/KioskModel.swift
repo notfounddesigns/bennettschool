@@ -78,7 +78,10 @@ final class KioskModel: ObservableObject {
         guard !password.isEmpty else {
             throw APIError(message: "Please enter your password.")
         }
-        switch try await API.login(first: parts.first, last: parts.last, password: password) {
+        let signIn = try await API.login(first: parts.first, last: parts.last, password: password)
+        // The sign-in was only a check; the kiosk keeps no session.
+        API.endSession(signIn.token)
+        switch signIn.outcome {
         case .firstTime:
             throw APIError(message: "Set up your password in the main app before using the kiosk.")
         case .ok(let student):

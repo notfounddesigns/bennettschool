@@ -1,5 +1,5 @@
 import Alpine from 'alpinejs';
-import { loginEmployee, logAuditEvent } from '../lib/api';
+import { loginEmployee, saveSessionToken, logAuditEvent } from '../lib/api';
 import type { AppStore } from '../lib/store';
 import type { DashboardStore } from './dashboard';
 import type { MgmtStore } from './mgmt';
@@ -30,6 +30,7 @@ export function loginData() {
         const data = await loginEmployee(first, last, password);
         const store = Alpine.store('app') as AppStore;
         store.setEmployee(data.student);
+        saveSessionToken(data.token);
         void logAuditEvent({
           actor_id: data.student.homebase_id,
           actor_name: data.student.name,

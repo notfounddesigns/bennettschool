@@ -7,7 +7,7 @@ enum API {
 
     // ── Sign-in ───────────────────────────────────────────────────────────
 
-    static func login(first: String, last: String, password: String) async throws -> LoginOutcome {
+    static func login(first: String, last: String, password: String) async throws -> SignIn {
         struct Body: Encodable {
             let first_name: String
             let last_name: String
@@ -17,6 +17,7 @@ enum API {
             struct Nested: Decodable { let error: String? }
             let result: String?
             let student: Student?
+            let token: String?
             let data: Nested?
             let error: String?
         }
@@ -29,7 +30,72 @@ enum API {
         guard (200..<300).contains(status), let student = response?.student else {
             throw APIError(message: response?.data?.error ?? response?.error ?? "Login failed. Please try again.")
         }
-        return response?.result == "first_time" ? .firstTime(student) : .ok(student)
+        return SignIn(
+            outcome: response?.result == "first_time" ? .firstTime(student) : .ok(student),
+            token: response?.token
+        )
+    }
+
+    /// The account behind the saved session token, as the server sees it now.
+    /// Nil when the token is missing, expired or belongs to a removed account.
+    /// Throws on network failure so the caller can tell "signed out" apart
+    /// from "offline".
+    static func sessionStudent() async throws -> Student? {
+        struct Body: Encodable { let session_token: String }
+        struct Response: Decodable { let student: Student? }
+        guard let token = Keychain.sessionToken else { return nil }
+        let (data, status) = try await db.invoke("auth-session", Body(session_token: token))
+        if status == 401 { return nil }
+        guard (200..<300).contains(status) else {
+            throw APIError(message: "Could not check your session.")
+        }
+        return (try? JSONDecoder().decode(Response.self, from: data))?.student
+    }
+
+    /// Ends a session on the server. Best effort: it never blocks signing out.
+    static func endSession(_ token: String?) {
+        struct Body: Encodable {
+            let session_token: String
+            let action = "logout"
+        }
+        guard let token else { return }
+        Task { _ = try? await db.invoke("auth-session", Body(session_token: token)) }
+    }
+
+    /// What a manager can change on someone's profile. Only the fields that
+    /// are set are sent.
+    struct ProfileChanges: Encodable {
+        var name: String?
+        var role_id: Int?
+        var is_active: Bool?
+        var clear_password: Bool?
+    }
+
+    /// Manager-only profile changes. The server checks the session token.
+    static func adminProfile(_ homebaseID: Int, _ changes: ProfileChanges, fallback: String) async throws {
+        struct Body: Encodable {
+            let session_token: String?
+            let homebase_id: Int
+            let name: String?
+            let role_id: Int?
+            let is_active: Bool?
+            let clear_password: Bool?
+        }
+        struct ErrorBody: Decodable { let error: String? }
+        let body = Body(
+            session_token: Keychain.sessionToken, homebase_id: homebaseID,
+            name: changes.name, role_id: changes.role_id,
+            is_active: changes.is_active, clear_password: changes.clear_password
+        )
+        guard let response = try? await db.invoke("admin-profile", body) else {
+            throw APIError(message: fallback)
+        }
+        guard (200..<300).contains(response.status) else {
+            // Session and permission problems carry a message worth showing.
+            let denied = response.status == 401 || response.status == 403
+            let message = (try? JSONDecoder().decode(ErrorBody.self, from: response.data))?.error
+            throw APIError(message: denied ? message ?? fallback : fallback)
+        }
     }
 
     static func setPassword(for student: Student, password: String) async throws {
@@ -37,10 +103,14 @@ enum API {
             let homebase_id: String
             let password: String
             let name: String
+            let session_token: String?
         }
         let (data, status) = try await db.invoke(
             "set-password",
-            Body(homebase_id: String(student.homebaseID), password: password, name: student.name)
+            Body(
+                homebase_id: String(student.homebaseID), password: password, name: student.name,
+                session_token: Keychain.sessionToken
+            )
         )
         try check(status, data, fallback: "Could not save password. Please try again.")
     }
@@ -145,7 +215,7 @@ enum API {
     static func studentHasPin(_ homebaseID: Int) async throws -> Bool {
         let rows: [HomebaseIDRow] = try await db.select("profiles", [
             .select("homebase_id"), .eq("homebase_id", homebaseID),
-            URLQueryItem(name: "pin_hash", value: "not.is.null"),
+            URLQueryItem(name: "has_pin", value: "is.true"),
         ])
         return !rows.isEmpty
     }
@@ -154,8 +224,11 @@ enum API {
         struct Body: Encodable {
             let homebase_id: Int
             let pin: String
+            let session_token: String?
         }
-        let (data, status) = try await db.invoke("set-pin", Body(homebase_id: homebaseID, pin: pin))
+        let (data, status) = try await db.invoke(
+            "set-pin", Body(homebase_id: homebaseID, pin: pin, session_token: Keychain.sessionToken)
+        )
         try check(status, data, fallback: "Failed to set PIN")
     }
 
@@ -164,9 +237,11 @@ enum API {
             let homebase_id: Int
             let current_pin: String
             let new_pin: String
+            let session_token: String?
         }
         let (data, status) = try await db.invoke(
-            "change-pin", Body(homebase_id: homebaseID, current_pin: current, new_pin: new)
+            "change-pin",
+            Body(homebase_id: homebaseID, current_pin: current, new_pin: new, session_token: Keychain.sessionToken)
         )
         try check(status, data, fallback: "Failed to change PIN")
     }
