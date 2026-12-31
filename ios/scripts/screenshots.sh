@@ -26,23 +26,23 @@ pick_device() {
 }
 
 # Saves <base>.png. A device with two displays (iPhone Duo: outer and inner)
-# refuses a plain screenshot and lists its displays instead; each one is then
-# saved as <base>-<width>x<height>.png.
+# refuses a plain screenshot and lists its displays instead; the primary one
+# (the Duo's outer display) is then captured. The inner display is off while
+# the simulator is folded, and simctl has no command to unfold it, so it
+# would only come out black. Inner-display shots have to be taken by hand in
+# Xcode's Device Hub.
 shoot() {
   local udid="$1" base="$2" out
   if out="$(xcrun simctl io "$udid" screenshot "$base.png" 2>&1)"; then
     return 0
   fi
-  local displays
-  displays="$(sed -n 's/.*--display=\([0-9][0-9]*\) .* \([0-9][0-9]*x[0-9][0-9]*\)$/\1 \2/p' <<<"$out")"
-  if [ -z "$displays" ]; then
+  local display
+  display="$(sed -n 's/.*--display=\([0-9][0-9]*\) .*(primary).*/\1/p' <<<"$out" | head -1)"
+  if [ -z "$display" ]; then
     echo "$out" >&2
     return 1
   fi
-  local id size
-  while read -r id size; do
-    xcrun simctl io "$udid" screenshot --display="$id" "$base-$size.png" >/dev/null
-  done <<<"$displays"
+  xcrun simctl io "$udid" screenshot --display="$display" "$base.png" >/dev/null
 }
 
 capture() {
@@ -73,6 +73,7 @@ capture iphone "$(pick_device "iPhone 17" "iPhone 18 Pro" "iPhone 16")"
 capture ipad "$(pick_device "iPad Pro 13-inch (M5)" "iPad Pro 13-inch (M4)" "iPad Air 13-inch (M4)" "iPad Air 13-inch (M3)")"
 
 # Required from April 2027 for builds made with the iOS 27.1 SDK or later.
+# Only the outer display (1398x2034) is captured; see shoot().
 if duo="$(pick_device "iPhone Duo" 2>/dev/null)"; then
   capture duo "$duo"
 else

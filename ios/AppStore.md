@@ -178,6 +178,11 @@ screens show sample data, not real students.
 | `ipad-*.png` | iPad Pro 13-inch | iPad 13" |
 | `duo-*.png` | iPhone Duo | iPhone Duo (required from April 2027 for builds made with the iOS 27.1 SDK or later) |
 
+The Duo set is the outer display only (1398×2034). The inner display
+(2007×2853) is off while the simulator is folded and cannot be unfolded from
+the command line, so those have to be taken by hand in Xcode's Device Hub.
+A full run takes close to an hour on a hosted runner.
+
 Suggested set, in order:
 
 1. `dashboard` — hours and graduation progress
