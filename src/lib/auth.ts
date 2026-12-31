@@ -1,5 +1,5 @@
 import Alpine from 'alpinejs';
-import { validateCachedEmployee, logAuditEvent, type Student } from './api';
+import { fetchSessionStudent, endSession, logAuditEvent } from './api';
 import type { AppStore } from './store';
 import type { DashboardStore } from '../components/dashboard';
 import type { MgmtStore } from '../components/mgmt';
@@ -20,6 +20,7 @@ export function handleLogout(): void {
       description: `${emp.name} signed out`,
     }).catch(() => {});
   }
+  void endSession().catch(() => {});
   store().clearEmployee();
   store().showScreen('login');
 }
@@ -29,10 +30,11 @@ export async function restoreSession(): Promise<boolean> {
   if (!raw) return false;
 
   try {
-    const emp = JSON.parse(raw) as Student;
-    const valid = await validateCachedEmployee(emp.homebase_id);
-    if (!valid) {
-      localStorage.removeItem('employee');
+    // The saved copy only says someone was signed in. Who they are and what
+    // role they hold comes from the server, so editing it grants nothing.
+    const emp = await fetchSessionStudent();
+    if (!emp) {
+      store().clearEmployee();
       return false;
     }
     store().setEmployee(emp);
@@ -47,7 +49,7 @@ export async function restoreSession(): Promise<boolean> {
     }
     return true;
   } catch {
-    localStorage.removeItem('employee');
+    store().clearEmployee();
     return false;
   }
 }

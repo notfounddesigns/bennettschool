@@ -34,6 +34,20 @@ enum Keychain {
         return try? JSONDecoder().decode(type, from: data)
     }
 
+    /// The session token for the signed-in portal account. The server issues
+    /// it at sign-in and requires it for account changes (passwords, PINs,
+    /// editing students), so it decides who is asking, not the app.
+    static var sessionToken: String? {
+        get { load(String.self, for: "session_token") }
+        set {
+            if let newValue {
+                save(newValue, for: "session_token")
+            } else {
+                delete("session_token")
+            }
+        }
+    }
+
     static func delete(_ key: String) {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,

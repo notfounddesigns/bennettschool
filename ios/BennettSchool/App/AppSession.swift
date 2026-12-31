@@ -29,20 +29,31 @@ final class AppSession: ObservableObject {
         kioskMode = UserDefaults.standard.bool(forKey: Self.kioskModeKey)
     }
 
-    /// Restores the saved account on launch. The account is dropped only when
-    /// the server confirms the profile is gone; being offline keeps it.
+    /// Restores the saved account on launch. Who is signed in, and their
+    /// role, comes from the server's answer for the saved session token. The
+    /// account is dropped when the server says the session is over; being
+    /// offline keeps it.
     func restore() async {
         guard phase == .restoring else { return }
         guard let saved = Keychain.load(Student.self, for: Self.employeeKey) else {
             phase = .signedOut
             return
         }
-        if let exists = try? await API.profileExists(saved.homebaseID), !exists {
-            Keychain.delete(Self.employeeKey)
-            phase = .signedOut
-        } else {
+        do {
+            if let student = try await API.sessionStudent() {
+                complete(student)
+            } else {
+                forgetAccount()
+                phase = .signedOut
+            }
+        } catch {
             phase = .signedIn(saved)
         }
+    }
+
+    private func forgetAccount() {
+        Keychain.delete(Self.employeeKey)
+        Keychain.sessionToken = nil
     }
 
     func signIn(name: String, password: String) async throws {
@@ -52,7 +63,9 @@ final class AppSession: ObservableObject {
         guard !password.isEmpty else {
             throw APIError(message: "Please enter your password.")
         }
-        switch try await API.login(first: parts.first, last: parts.last, password: password) {
+        let signIn = try await API.login(first: parts.first, last: parts.last, password: password)
+        Keychain.sessionToken = signIn.token
+        switch signIn.outcome {
         case .ok(let student):
             API.audit(.login, actor: student, description: "\(student.name) signed in")
             rememberForBiometrics(BiometricLogin.Credentials(name: name, password: password))
@@ -102,7 +115,8 @@ final class AppSession: ObservableObject {
     /// The portal session ends so leaving the kiosk never reveals an account.
     func startKiosk(unlockedBy manager: Student) {
         KioskModel.saveUnlockingManager(manager)
-        Keychain.delete(Self.employeeKey)
+        API.endSession(Keychain.sessionToken)
+        forgetAccount()
         biometricOffer = nil
         phase = .signedOut
         kioskMode = true
@@ -112,7 +126,8 @@ final class AppSession: ObservableObject {
         if case .signedIn(let student) = phase {
             API.audit(.logout, actor: student, description: "\(student.name) signed out")
         }
-        Keychain.delete(Self.employeeKey)
+        API.endSession(Keychain.sessionToken)
+        forgetAccount()
         biometricOffer = nil
         phase = .signedOut
     }

@@ -7,6 +7,7 @@ import {
   endBreak,
   uploadPunchPhoto,
   loginEmployee,
+  discardSession,
   validateCachedEmployee,
   logAuditEvent,
   type TimeclockStudent,
@@ -99,6 +100,8 @@ export function timeclockData() {
       this.unlocking = true;
       try {
         const data = await loginEmployee(first, last, password);
+        // The sign-in was only a check; the kiosk keeps no session.
+        void discardSession(data.token).catch(() => {});
         if (data.result === 'first_time') {
           this.loginError = 'Set up your password in the main app before unlocking the kiosk.';
           return;

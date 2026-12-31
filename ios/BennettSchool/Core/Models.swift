@@ -35,6 +35,13 @@ enum LoginOutcome {
     case firstTime(Student)
 }
 
+/// A successful sign-in: who it was, and the session token the server issued.
+/// The token is nil only if the server could not start a session.
+struct SignIn {
+    let outcome: LoginOutcome
+    let token: String?
+}
+
 // ── Student dashboard ─────────────────────────────────────────────────────
 
 struct HourEntry: Equatable {
