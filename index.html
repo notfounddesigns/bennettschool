@@ -492,7 +492,7 @@
                               <td class="px-3 py-2 tabular-nums text-charcoal font-medium whitespace-nowrap">
                                 <span class="inline-flex items-center gap-1">
                                   <span x-text="g.todayEntry.date"></span>
-                                  <button @click="$dispatch('open-punch-photos-modal', { homebaseId: g.homebase_id, clockIn: g.todayEntry.clock_in })" class="w-5 h-5 flex items-center justify-center rounded text-muted hover:text-charcoal hover:bg-black/6 transition-colors shrink-0" title="View punch photos">
+                                  <button x-show="g.todayEntry.has_photo" @click="$dispatch('open-punch-photos-modal', { homebaseId: g.homebase_id, clockIn: g.todayEntry.clock_in })" class="w-5 h-5 flex items-center justify-center rounded text-muted hover:text-charcoal hover:bg-black/6 transition-colors shrink-0" title="View punch photos">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3.5"/></svg>
                                   </button>
                                 </span>
@@ -515,7 +515,7 @@
                               <td class="px-3 py-2 tabular-nums text-muted whitespace-nowrap">
                                 <span class="inline-flex items-center gap-1">
                                   <span x-text="hist.date"></span>
-                                  <button @click="$dispatch('open-punch-photos-modal', { homebaseId: g.homebase_id, clockIn: hist.clock_in })" class="w-5 h-5 flex items-center justify-center rounded text-muted hover:text-charcoal hover:bg-black/6 transition-colors shrink-0" title="View punch photos">
+                                  <button x-show="hist.has_photo" @click="$dispatch('open-punch-photos-modal', { homebaseId: g.homebase_id, clockIn: hist.clock_in })" class="w-5 h-5 flex items-center justify-center rounded text-muted hover:text-charcoal hover:bg-black/6 transition-colors shrink-0" title="View punch photos">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3.5"/></svg>
                                   </button>
                                 </span>

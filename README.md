@@ -48,6 +48,7 @@ favicon.ico
 | `admin-profile` | POST | Manager only: rename a student, change their role, remove them, clear their password |
 | `verify-pin` | POST | Kiosk: finds the student a 6-digit PIN belongs to. Students removed from the roster are refused |
 | `purge-departed-students` | POST | Scheduled: deletes the records of students who left more than `retention_days` ago |
+| `check-punch-photo` | POST | Looks for a face in a punch photo and adds a Needs Attention item when there is none. Called by the database, not by the apps. Switched off for now |
 | `homebase` | GET | Proxy to HomeBase API (e.g. `?resource=employees`) |
 | `sync-hours-by-date` | POST | Pulls timecards from HomeBase for a given date and inserts into `hours` |
 
@@ -67,7 +68,33 @@ Both session migrations are applied to the live project (2026-12-31). `src/sql/2
 
 An account with the Test role (`roles.role_id = 99`) signs in and punches like a student but is left out of the roster (`profiles_view`), clock status (`timeclock_status`), the monthly export (`monthly_hours_view`), Needs Review and the nightly attendance check. A signed-in student's own totals come from `student_totals_view`, which includes Test accounts, so such an account still sees its own dashboard. The App Review account is one of these.
 
-### Record retention
+### Punch photo face check
+
+Each punch that saves a photo can be checked for a face. When none is found,
+a **No face in punch photo** item appears under Needs Attention for that
+student and day. A photo with a face is left alone.
+
+**It is switched off.** Two samples of existing kiosk photos (60 and 40) were
+scored on 2026-12-31 and about three in four had no detectable face. Looking at ten of
+them showed why: the tablet's camera points up, so most photos show the
+ceiling, a chin, a hand or a covered lens. The detector also missed two
+whole faces that were photographed steeply from below. Switched on today it
+would flag most punches. Before turning it on, fix what the camera sees
+(tilt or raise the tablet, or show students a preview), then score a new
+sample.
+
+- Turn on: `UPDATE public.settings SET value = 'on' WHERE key = 'photo_face_check';`
+- Turn off: the same with `'off'`. It stops at once; no deploy needed.
+- Strictness: `photo_face_min_score` in `settings` (8). Lower flags fewer photos.
+- How it works: a database trigger on `timeclock_entries` and
+  `timeclock_breaks` sends the photo's path to the `check-punch-photo`
+  function after the punch is saved, so a failed check never blocks a punch.
+  The function reads the photo from storage and runs a small detector
+  (`pico.ts`, model in `public/models/facefinder`) inside the function. No
+  photo is sent to another service. Test accounts are never flagged.
+- Migration: `src/sql/20270101090000_punch_photo_face_check.sql`.
+
+## Record retention
 
 When a student is removed from the roster, `profiles.deactivated_at` records the date (a trigger keeps it; adding them back clears it). Once they have been gone longer than the retention period, their punch photos, hours, timeclock entries, grades, needs-attention items and account are deleted, and the removal is noted in the activity log.
 

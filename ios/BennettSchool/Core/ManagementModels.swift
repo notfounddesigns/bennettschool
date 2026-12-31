@@ -64,6 +64,9 @@ struct TimeclockStatusEntry: Decodable, Equatable, Identifiable {
     let breakStart: String?
     let breakEnd: String?
     let workedHours: Double?
+    /// Whether any punch in the shift saved a photo. True when the server
+    /// does not say, so the photos button is never hidden by mistake.
+    let hasPhoto: Bool
 
     var id: String { "\(homebaseID)|\(clockIn)" }
 
@@ -77,6 +80,7 @@ struct TimeclockStatusEntry: Decodable, Equatable, Identifiable {
         case breakStart = "break_start"
         case breakEnd = "break_end"
         case workedHours = "worked_hours"
+        case hasPhoto = "has_photo"
     }
 
     init(from decoder: Decoder) throws {
@@ -91,6 +95,7 @@ struct TimeclockStatusEntry: Decodable, Equatable, Identifiable {
         breakStart = try c.decodeIfPresent(String.self, forKey: .breakStart)
         breakEnd = try c.decodeIfPresent(String.self, forKey: .breakEnd)
         workedHours = c.lossyDouble(.workedHours)
+        hasPhoto = (try c.decodeIfPresent(Bool.self, forKey: .hasPhoto)) ?? true
     }
 }
 
@@ -144,6 +149,7 @@ enum AttentionType: String, CaseIterable, Identifiable {
     case noBreakEnd = "no_break_end"
     case noPunchPhoto = "no_timepunch_image"
     case photoMismatch = "timepunch_image_mismatch"
+    case noFaceInPhoto = "no_face_in_photo"
 
     var id: String { rawValue }
 
@@ -154,6 +160,7 @@ enum AttentionType: String, CaseIterable, Identifiable {
         case .noBreakEnd: return "Break not ended"
         case .noPunchPhoto: return "Missing punch photo"
         case .photoMismatch: return "Punch photo mismatch"
+        case .noFaceInPhoto: return "No face in punch photo"
         }
     }
 

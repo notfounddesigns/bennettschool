@@ -10,11 +10,12 @@
   - The site accepts payments, so the plan has to cover how those are handled
   - [ ] Find out which site builder and payment provider it uses, and what the site contains (pages, forms, payments)
 
-- [ ] Punch photos: face check, and no photo icon where there is no photo
-  - [ ] Do not show the icon to view a punch photo when no photo exists for that time punch (Web & iOS)
-  - [ ] Submit each captured time punch photo to an Edge function that runs a face detection algorithm on it
-    - Face detected: do nothing for now. Future: run facial recognition to ensure the user matches
-    - Face not detected: insert a "Needs Review" item saying a time punch photo was captured with no face detected
+- [ ] Punch photo face check: built but switched off (see "Punch photo face check" in `README.md`)
+  - [ ] Fix what the kiosk camera sees. About three in four existing photos show the ceiling, a chin, a hand or a covered lens instead of a face. Tilt or raise the tablet, or show a camera preview on the kiosk before the punch
+  - [ ] The kiosk squeezes the camera image into 320x240 whatever its shape (`_capturePunchPhoto` in `src/components/timeclock.ts`), which distorts faces. Crop to 4:3 instead
+  - [ ] Score a new sample of photos, then switch the check on
+  - [ ] The detector misses faces photographed steeply from below. If that is still a problem once the camera is fixed, use a stronger detector
+  - [ ] Future: face recognition, to check the photo matches the student
 
 - [ ] Create TODO items for system cutover (Homebase -> Internal Timeclock System)
   - [ ] Shooting for July 1 "system cutover"

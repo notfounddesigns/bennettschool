@@ -12,7 +12,7 @@ extension API {
 
     static func fetchTimeclockStatus() async throws -> [TimeclockStatusEntry] {
         try await db.select("timeclock_status", [
-            .select("homebase_id,name,date,clock_in,clock_out,is_clocked_in,on_break,break_start,break_end,worked_hours"),
+            .select("homebase_id,name,date,clock_in,clock_out,is_clocked_in,on_break,break_start,break_end,worked_hours,has_photo"),
             .order("clock_in"),
         ])
     }
