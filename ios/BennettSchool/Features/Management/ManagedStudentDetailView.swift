@@ -15,6 +15,8 @@ struct ManagedStudentDetailView: View {
     @ObservedObject var model: ManagerModel
     let manager: Student
     let studentID: Int
+    /// Called once the student has been taken off the roster.
+    var onRemoved: () -> Void = {}
 
     @EnvironmentObject private var session: AppSession
     @State private var panel: Panel = .timeclock
@@ -25,6 +27,9 @@ struct ManagedStudentDetailView: View {
     @State private var editor: EntryEditorTarget?
     @State private var photosFor: TimeclockStatusEntry?
     @State private var pendingRemoval: Removal?
+    @State private var editingStudent = false
+    @State private var confirmingRemoveStudent = false
+    @State private var removingStudent = false
 
     /// A record waiting on the "delete?" confirmation.
     private enum Removal {
@@ -100,7 +105,15 @@ struct ManagedStudentDetailView: View {
                         viewAsTarget = group.asStudent
                     }
                     Button("Set PIN", systemImage: "circle.grid.3x3") { pinTarget = group.asStudent }
+                    Button("Edit Student", systemImage: "pencil") { editingStudent = true }
+                    Divider()
                     Button("Reset Password", systemImage: "key", role: .destructive) { confirmingReset = true }
+                    // Managers cannot take themselves off the roster.
+                    if group.homebaseID != manager.homebaseID {
+                        Button("Remove Student", systemImage: "person.badge.minus", role: .destructive) {
+                            confirmingRemoveStudent = true
+                        }
+                    }
                 } label: {
                     Image(systemName: "ellipsis.circle")
                         .accessibilityLabel("Student actions")
@@ -116,7 +129,25 @@ struct ManagedStudentDetailView: View {
         } message: {
             Text("They will be prompted to set a new password on next login.")
         }
+        .confirmationDialog(
+            "Remove \(Format.titleCase(group.name)) from the student list?",
+            isPresented: $confirmingRemoveStudent,
+            titleVisibility: .visible
+        ) {
+            Button("Remove Student", role: .destructive) { removeStudent(group) }
+        } message: {
+            Text("Their hours history will be kept. This cannot be undone in the app.")
+        }
+        .disabled(removingStudent)
         .modifier(StudentActionSheets(model: model, manager: manager, pinTarget: $pinTarget, viewAsTarget: $viewAsTarget))
+        .sheet(isPresented: $editingStudent) {
+            StudentEditorSheet(manager: manager, mode: .edit(group.asStudent)) { _, message in
+                Task { @MainActor in
+                    await model.load()
+                    model.notice = message
+                }
+            }
+        }
         .sheet(item: $editor) { target in
             EntryEditorSheet(student: group.asStudent, manager: manager, mode: target.mode, onChanged: reload)
         }
@@ -275,6 +306,25 @@ struct ManagedStudentDetailView: View {
                 reload()
             } catch {
                 model.notice = error.localizedDescription
+            }
+        }
+    }
+
+    private func removeStudent(_ group: StudentGroup) {
+        removingStudent = true
+        Task { @MainActor in
+            defer { removingStudent = false }
+            do {
+                try await API.removeStudent(group.homebaseID)
+                API.audit(
+                    .studentRemoved, actor: manager, targetID: group.homebaseID, targetName: group.name,
+                    description: "Removed \(Format.titleCase(group.name)) from the roster"
+                )
+                await model.load()
+                onRemoved()
+                model.notice = "\(Format.titleCase(group.name)) has been removed."
+            } catch {
+                model.notice = "Could not remove student. Please try again."
             }
         }
     }

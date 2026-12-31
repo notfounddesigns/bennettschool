@@ -25,7 +25,10 @@ struct ManagerDashboardView: View {
                     .navigationSplitViewColumnWidth(min: 360, ideal: 400, max: 480)
             } detail: {
                 if let selectedStudent {
-                    ManagedStudentDetailView(model: model, manager: manager, studentID: selectedStudent)
+                    ManagedStudentDetailView(
+                        model: model, manager: manager, studentID: selectedStudent,
+                        onRemoved: { self.selectedStudent = nil }
+                    )
                         .id(selectedStudent)
                         .navigationBackground()
                 } else {
