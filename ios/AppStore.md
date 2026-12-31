@@ -3,27 +3,29 @@
 Everything needed to fill in App Store Connect for the first release, and
 what is still missing. The text here is a draft to edit, not final copy.
 
-## Decide first
+## Decisions
 
-**Public listing or unlisted.** The app is only useful to Bennett students
-and staff. Apple offers unlisted distribution for apps like this: the app goes
-through normal review and installs from an App Store link, but does not appear
-in search or charts. It is requested from Apple after the app record exists. A
-public listing also works, but App Review can question an app the general
-public cannot use.
+**Unlisted.** The app will be distributed unlisted: it goes through normal
+review and installs from an App Store link, but does not appear in search or
+charts. Apple grants this on request once the app record exists and the build
+is ready for review; the request form is linked from Apple's "Unlisted app
+distribution" support page.
 
-**What the reviewer signs in with.** App Review needs a working sign-in, and
-there is no way to create an account in the app. A manager account would show
-the reviewer real student records. The safer route is a dedicated review
-account (see "Review notes"), which the school has to create.
+**What the reviewer signs in with.** Not decided. App Review needs a working
+sign-in, and there is no way to create an account in the app. See "Review
+account" below.
 
 ## Still needed from the school
 
-- A privacy policy URL. Required for every app; there is none yet.
-- A support URL (a contact page or email page is enough).
+- The details to fill into the two web pages: `[EMAIL]`, `[PHONE]`, the
+  school's address, `[DATE]`, and how long records are kept (`[RETENTION]`).
+  The pages are `public/privacy.html` and `public/support.html`, served from
+  the portal's own address as `/privacy.html` and `/support.html`. The policy
+  is a plain-language draft and should be read by someone at the school
+  before it is published.
 - A review account, and a contact name, phone number and email for App Review.
-- The original app icon artwork at 1024×1024. The current icon is the web
-  logo enlarged.
+- The original app icon artwork at 1024×1024 (on its way). The current icon
+  is the web logo enlarged.
 - Copyright line, for example `2027 Bennett Cosmetology School`.
 
 ## Listing
@@ -121,9 +123,25 @@ judgement call. Check it against the privacy policy before submitting.
 >
 > Face ID is optional and only replaces typing the password.
 
-For the review account, a manager account covers every screen but shows real
-records. If that is not acceptable, give a student account plus a note that
-staff screens need a staff account, and expect a follow-up question.
+## Review account
+
+There is no restricted or read-only kind of account today. The roles are
+Student, CIT, Admin and Test, and only Admin opens the staff screens, where
+every student's records are visible.
+
+- **Student account (recommended).** An ordinary student named for the
+  purpose, with a few sample hours and grades and a PIN. It shows the
+  reviewer the student screens and the kiosk and nothing about anyone else.
+  The staff screens are then explained in the review notes; Apple may ask a
+  follow-up question about them.
+- **Admin account.** Covers every screen, but the reviewer sees real
+  students' names, hours, grades and punch photos, and could change them.
+- A staff account that sees only sample students would need new work in the
+  app and the backend. It does not exist.
+
+A review student would also appear in the roster, the exports and the
+needs-attention list unless it is left out of them, the way the existing test
+accounts are.
 
 ## Screenshots
 
@@ -161,5 +179,5 @@ no device frame or caption, which App Store Connect accepts as they are.
 3. Test that build on a device (see "What is left" in `README.md`).
 4. Fill in the listing, privacy answers and review notes from this file.
 5. Upload the screenshots.
-6. If going unlisted, request it from Apple before releasing.
+6. Request unlisted distribution from Apple before releasing.
 7. Submit for review.
