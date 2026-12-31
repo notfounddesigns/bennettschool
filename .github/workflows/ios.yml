@@ -30,7 +30,9 @@ jobs:
     # GitHub's macOS 27 image, the one that carries Xcode 27.
     runs-on: xcode-27
     # Covers the optional screenshot run; the build alone takes a few minutes.
-    timeout-minutes: 40
+    # Capturing every screen on three simulators takes most of an hour on a
+    # hosted runner; a plain build takes a few minutes.
+    timeout-minutes: ${{ inputs.screenshots && 90 || 40 }}
     steps:
       - uses: actions/checkout@v4
 
