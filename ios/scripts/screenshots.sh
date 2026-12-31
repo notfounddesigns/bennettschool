@@ -25,6 +25,26 @@ pick_device() {
   return 1
 }
 
+# Saves <base>.png. A device with two displays (iPhone Duo: outer and inner)
+# refuses a plain screenshot and lists its displays instead; each one is then
+# saved as <base>-<width>x<height>.png.
+shoot() {
+  local udid="$1" base="$2" out
+  if out="$(xcrun simctl io "$udid" screenshot "$base.png" 2>&1)"; then
+    return 0
+  fi
+  local displays
+  displays="$(sed -n 's/.*--display=\([0-9][0-9]*\) .* \([0-9][0-9]*x[0-9][0-9]*\)$/\1 \2/p' <<<"$out")"
+  if [ -z "$displays" ]; then
+    echo "$out" >&2
+    return 1
+  fi
+  local id size
+  while read -r id size; do
+    xcrun simctl io "$udid" screenshot --display="$id" "$base-$size.png" >/dev/null
+  done <<<"$displays"
+}
+
 capture() {
   local label="$1" device="$2" udid
   echo "== $label: $device"
@@ -38,7 +58,7 @@ capture() {
   for screen in $SCREENS; do
     xcrun simctl launch "$udid" "$BUNDLE_ID" -uiPreview "$screen"
     sleep "$wait"
-    xcrun simctl io "$udid" screenshot "$OUT/$label-$screen.png"
+    shoot "$udid" "$OUT/$label-$screen"
     xcrun simctl terminate "$udid" "$BUNDLE_ID" || true
     wait=4
   done
