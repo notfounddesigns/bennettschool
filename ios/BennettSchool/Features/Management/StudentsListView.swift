@@ -13,6 +13,7 @@ struct StudentsListView: View {
     @State private var viewAsTarget: Student?
     @State private var addingStudent = false
     @State private var exporting = false
+    @State private var comparing = false
 
     private var sort: RosterSort { RosterSort(rawValue: sortRaw) ?? .status }
 
@@ -72,6 +73,8 @@ struct StudentsListView: View {
                 Menu {
                     Button("Export Attendance", systemImage: "square.and.arrow.up") { exporting = true }
                         .disabled(model.groups.isEmpty)
+                    Button("Compare with Homebase", systemImage: "arrow.left.arrow.right") { comparing = true }
+                    Divider()
                     Button("Start Timeclock Kiosk", systemImage: "clock.badge.checkmark") {
                         session.startKiosk(unlockedBy: manager)
                     }
@@ -91,6 +94,7 @@ struct StudentsListView: View {
         }
         .modifier(StudentActionSheets(model: model, manager: manager, pinTarget: $pinTarget, viewAsTarget: $viewAsTarget))
         .sheet(isPresented: $exporting) { ExportSheet() }
+        .sheet(isPresented: $comparing) { CompareView() }
         .sheet(isPresented: $addingStudent) {
             StudentEditorSheet(manager: manager, mode: .add) { saved, message in
                 Task { @MainActor in

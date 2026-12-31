@@ -106,6 +106,77 @@ extension API {
         }
     }
 
+    /// Every past day a student has timeclock hours, beside what Homebase
+    /// recorded for that day.
+    static func fetchCompare() async throws -> [CompareRow] {
+        async let shiftRows: [TimeclockStatusEntry] = db.selectAll("timeclock_status", [
+            .select("homebase_id,name,date,clock_in,worked_hours"),
+            URLQueryItem(name: "order", value: "clock_in.desc,homebase_id.asc"),
+        ])
+        async let hoursRows: [HomebaseHoursRow] = db.selectAll("hours", [
+            .select("homebase_id,date,hours"), .eq("type_id", 1),
+            URLQueryItem(name: "order", value: "date.desc,homebase_id.asc"),
+        ])
+        async let profileRows: [ProfileNameRow] = db.select("profiles_view", [
+            .select("homebase_id,name"), .eq("role_id", 1),
+        ])
+
+        let shifts: [TimeclockStatusEntry]
+        let hours: [HomebaseHoursRow]
+        do { shifts = try await shiftRows } catch { throw APIError(message: "Failed to load timeclock data") }
+        do { hours = try await hoursRows } catch { throw APIError(message: "Failed to load hours data") }
+        // Names fall back to the ones on the shifts.
+        let profiles = (try? await profileRows) ?? []
+        return assembleCompare(shifts: shifts, hours: hours, profiles: profiles)
+    }
+
+    /// Pure assembly step, kept separate from the network calls.
+    static func assembleCompare(
+        shifts: [TimeclockStatusEntry], hours: [HomebaseHoursRow], profiles: [ProfileNameRow],
+        today: String = Roster.localDay()
+    ) -> [CompareRow] {
+        struct Key: Hashable {
+            let student: Int
+            let date: String
+        }
+
+        var names: [Int: String] = [:]
+        for shift in shifts where !shift.name.isEmpty { names[shift.homebaseID] = shift.name }
+        for profile in profiles {
+            if let name = profile.name, !name.isEmpty { names[profile.homebaseID] = name }
+        }
+
+        var timeclock: [Key: Double] = [:]
+        for shift in shifts {
+            timeclock[Key(student: shift.homebaseID, date: shift.date), default: 0] += shift.workedHours ?? 0
+        }
+        var homebase: [Key: Double] = [:]
+        for row in hours {
+            homebase[Key(student: row.homebaseID, date: row.date), default: 0] += row.hours
+        }
+
+        func rounded(_ value: Double) -> Double { (value * 100).rounded() / 100 }
+
+        return timeclock
+            // Today is still in progress, and a day with no timeclock hours
+            // has nothing to compare.
+            .filter { $0.key.date != today && $0.value != 0 }
+            .map { key, worked in
+                CompareRow(
+                    homebaseID: key.student,
+                    name: names[key.student] ?? "Employee \(key.student)",
+                    date: key.date,
+                    timeclockHours: rounded(worked),
+                    homebaseHours: rounded(homebase[key] ?? 0),
+                    hasHomebaseRecord: homebase[key] != nil
+                )
+            }
+            .sorted { a, b in
+                if a.date != b.date { return a.date > b.date }
+                return a.name.lowercased() < b.name.lowercased()
+            }
+    }
+
     /// The month's attendance workbook (.xlsx), built by the same edge
     /// function the web portal downloads from.
     static func exportAttendance(month: Int, year: Int) async throws -> Data {

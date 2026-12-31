@@ -135,6 +135,45 @@ struct RosterSummary: Equatable {
     var notClockedIn = 0
 }
 
+// ── Compare ───────────────────────────────────────────────────────────────
+
+/// One student's day: hours from the school's timeclock beside the hours
+/// Homebase recorded for it.
+struct CompareRow: Equatable, Identifiable {
+    let homebaseID: Int
+    let name: String
+    let date: String          // yyyy-MM-dd
+    let timeclockHours: Double
+    let homebaseHours: Double
+    /// False when Homebase has nothing at all for the day.
+    let hasHomebaseRecord: Bool
+
+    var id: String { "\(homebaseID)|\(date)" }
+    /// Timeclock minus Homebase, to two decimal places.
+    var difference: Double { ((timeclockHours - homebaseHours) * 100).rounded() / 100 }
+    var matches: Bool { abs(difference) < 0.1 }
+}
+
+/// A day's in-person hours as imported from Homebase.
+struct HomebaseHoursRow: Decodable {
+    let homebaseID: Int
+    let date: String
+    let hours: Double
+
+    enum CodingKeys: String, CodingKey {
+        case homebaseID = "homebase_id"
+        case date, hours
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        // The column is numeric, so the id can arrive as 123 or 123.0.
+        homebaseID = Int(c.lossyDouble(.homebaseID) ?? 0)
+        date = String(((try c.decodeIfPresent(String.self, forKey: .date)) ?? "").prefix(10))
+        hours = c.lossyDouble(.hours) ?? 0
+    }
+}
+
 // ── Needs review ──────────────────────────────────────────────────────────
 
 struct NeedsReviewBreak: Decodable, Equatable {

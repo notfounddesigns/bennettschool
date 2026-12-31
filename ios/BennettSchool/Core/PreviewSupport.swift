@@ -11,7 +11,7 @@ import FoundationNetworking
 enum PreviewScreen: String, CaseIterable {
     case login, loginBiometric, setPassword, dashboard, hours, examGrades, wsGrades, changePin
     case manager, managerStudent, managerReview, managerActivity
-    case managerAddEntry, managerEditShift, managerPhotos, managerAddStudent, managerEditStudent, managerExport
+    case managerAddEntry, managerEditShift, managerPhotos, managerAddStudent, managerEditStudent, managerExport, managerCompare
     case kioskLocked, kioskPin, kioskActions, kioskSuccess
 
     static let current: PreviewScreen? =
@@ -64,6 +64,12 @@ enum PreviewData {
             return (200, #"[{"homebase_id":101,"name":"jordan avery","total_hrs":1012.5,"hrs_to_graduate":487.5,"percent_complete":67.5}]"#)
         case _ where path.hasSuffix("/profiles"):
             return (200, #"[{"homebase_id":101}]"#)
+        case _ where query.contains("offset=") && !query.contains("offset=0"):
+            return (200, "[]")
+        case _ where path.hasSuffix("/hours") && query.contains("type_id"):
+            return (200, "[" + [(101, 1, 7.75), (101, 2, 8.0), (101, 3, 7.0), (101, 4, 8.5), (107, 1, 7.25)]
+                .map { #"{"homebase_id":\#($0.0),"date":"\#(day($0.1))T00:00:00+00:00","hours":\#($0.2)}"# }
+                .joined(separator: ",") + "]")
         case _ where path.hasSuffix("/hours"):
             return (200, "[" + [(6, 7.5), (7, 8.0), (8, 6.25)]
                 .map { #"{"date":"\#(day($0.0))T00:00:00+00:00","hours":\#($0.1)}"# }

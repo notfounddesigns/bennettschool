@@ -33,6 +33,21 @@ struct SupabaseREST {
         return try JSONDecoder().decode([Row].self, from: data)
     }
 
+    /// Reads every matching row. The server returns at most a page per
+    /// request, so this keeps asking until a page comes back empty. The
+    /// query needs an `order` that gives each row a fixed position.
+    func selectAll<Row: Decodable>(_ table: String, _ query: [URLQueryItem]) async throws -> [Row] {
+        var rows: [Row] = []
+        while true {
+            let page: [Row] = try await select(table, query + [
+                URLQueryItem(name: "limit", value: "1000"),
+                URLQueryItem(name: "offset", value: String(rows.count)),
+            ])
+            if page.isEmpty { return rows }
+            rows += page
+        }
+    }
+
     func insert<Body: Encodable>(_ table: String, _ body: Body) async throws {
         var request = makeRequest(path: "rest/v1/\(table)", method: "POST", body: try JSONEncoder().encode(body))
         request.setValue("return=minimal", forHTTPHeaderField: "Prefer")
