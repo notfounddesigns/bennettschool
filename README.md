@@ -46,6 +46,7 @@ favicon.ico
 | `set-password` | POST | Sets your own password, or (manager) adds a student or resets a password |
 | `set-pin` / `change-pin` | POST | Sets or changes a timeclock PIN: your own, or anyone's for a manager |
 | `admin-profile` | POST | Manager only: rename a student, change their role, remove them, clear their password |
+| `verify-pin` | POST | Kiosk: finds the student a 6-digit PIN belongs to. Students removed from the roster are refused |
 | `purge-departed-students` | POST | Scheduled: deletes the records of students who left more than `retention_days` ago |
 | `homebase` | GET | Proxy to HomeBase API (e.g. `?resource=employees`) |
 | `sync-hours-by-date` | POST | Pulls timecards from HomeBase for a given date and inserts into `hours` |
