@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The manager's home: roster, timesheets needing review, and activity log.
 struct ManagerDashboardView: View {
-    enum Tab: Hashable { case students, review, activity }
+    enum Tab: Hashable { case students, review, attention, activity }
 
     let manager: Student
     @StateObject private var model = ManagerModel()
@@ -50,6 +50,12 @@ struct ManagerDashboardView: View {
             .tabItem { Label("Needs Review", systemImage: "exclamationmark.triangle") }
             .badge(model.needsReview.count)
             .tag(Tab.review)
+
+            NavigationStack {
+                NeedsAttentionView(manager: manager)
+            }
+            .tabItem { Label("Attention", systemImage: "bell") }
+            .tag(Tab.attention)
 
             NavigationStack {
                 ActivityLogView(model: model)

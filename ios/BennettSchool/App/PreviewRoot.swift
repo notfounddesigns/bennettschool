@@ -37,6 +37,8 @@ struct PreviewRoot: View {
             ManagerDashboardView(manager: PreviewData.manager, initialTab: .activity)
         case .managerStudent:
             ManagerDashboardView(manager: PreviewData.manager, initialStudentID: PreviewData.student.homebaseID)
+        case .managerAttention:
+            ManagerDashboardView(manager: PreviewData.manager, initialTab: .attention)
         case .managerAddEntry:
             EntryEditorSheet(student: PreviewData.student, manager: PreviewData.manager, mode: .add(.de)) {}
         case .managerEditShift:

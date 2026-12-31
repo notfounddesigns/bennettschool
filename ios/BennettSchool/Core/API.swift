@@ -265,16 +265,20 @@ enum API {
         case viewAsStudent = "view_as_student"
         case roleChange = "role_change"
         case studentRemoved = "student_removed"
+        case attentionResolved = "needs_attention_resolved"
+        case attentionResolveAll = "needs_attention_resolve_all"
     }
 
     /// Records who did what. With no target given, the actor is the target
-    /// (signing in, changing their own PIN). Best-effort: an audit failure
+    /// (signing in, changing their own PIN). `targetRecord` names a row that
+    /// is not a student, such as a needs-attention item. Best-effort: an audit failure
     /// never interrupts what the person is doing.
     static func audit(
         _ action: AuditAction,
         actor: Student,
         targetID: Int? = nil,
         targetName: String? = nil,
+        targetRecord: String? = nil,
         description: String
     ) {
         struct Body: Encodable {
@@ -287,7 +291,7 @@ enum API {
         }
         let body = Body(
             actor_id: actor.homebaseID, actor_name: actor.name, action: action.rawValue,
-            target_id: String(targetID ?? actor.homebaseID), target_name: targetName ?? actor.name,
+            target_id: targetRecord ?? String(targetID ?? actor.homebaseID), target_name: targetName ?? actor.name,
             description: description
         )
         Task { try? await db.insert("audit_log", body) }
