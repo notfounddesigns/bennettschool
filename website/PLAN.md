@@ -88,12 +88,20 @@ Surveyed 2026-12-31 from the public pages.
 
 ## Phases
 
-1. **Inventory.** Copy all text and images into the repository. From the
+1. **Inventory.** Copy all text and images into the repository. The public
+   pages and images are in `website/inventory/`; the Squarespace admin items
+   below are still to do. From the
    Squarespace admin: form fields and where submissions go, past
    enrollment-fee orders, and any settings worth keeping (page titles and
    descriptions).
 2. **Design.** Two or three design directions for the Home page as clickable
    mockups. Brittanie picks one; then the remaining pages in that style.
+   Three directions are drawn, each a full Home page using the school's own
+   words and photos: **A · Editorial** (cream, serif headlines, sage buttons),
+   **B · Studio** (black, large uppercase headlines, tan accent) and
+   **C · Soft** (blush and sage, rounded cards, the portal's colours). They
+   are on a design canvas that is private until shared:
+   <https://claude.ai/artifact/2qSyvpDzm4xdVn2do3WNtj>. Waiting on a pick.
 3. **Build the pages** with content from the inventory, on a preview address.
 4. **Content editing:** the Website tab, its tables and the rebuild on save.
 5. **Payments:** the school opens a Stripe account; build and test the
