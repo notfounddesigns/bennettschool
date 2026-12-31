@@ -135,6 +135,62 @@ struct RosterSummary: Equatable {
     var notClockedIn = 0
 }
 
+// ── Needs attention ───────────────────────────────────────────────────────
+
+/// The problems the nightly check raises for a student's day.
+enum AttentionType: String, CaseIterable, Identifiable {
+    case noClockIn = "no_clock_in"
+    case noClockOut = "no_clock_out"
+    case noBreakEnd = "no_break_end"
+    case noPunchPhoto = "no_timepunch_image"
+    case photoMismatch = "timepunch_image_mismatch"
+
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .noClockIn: return "No clock-in"
+        case .noClockOut: return "No clock-out"
+        case .noBreakEnd: return "Break not ended"
+        case .noPunchPhoto: return "Missing punch photo"
+        case .photoMismatch: return "Punch photo mismatch"
+        }
+    }
+
+    /// The label for a raw value, including ones this build does not know.
+    static func label(for raw: String) -> String {
+        AttentionType(rawValue: raw)?.label ?? raw.replacingOccurrences(of: "_", with: " ").capitalized
+    }
+}
+
+struct AttentionItem: Decodable, Equatable, Identifiable {
+    let id: String
+    let homebaseID: Int
+    let studentName: String
+    let date: String          // yyyy-MM-dd
+    let type: String
+    let description: String?
+
+    var typeLabel: String { AttentionType.label(for: type) }
+
+    enum CodingKeys: String, CodingKey {
+        case id
+        case homebaseID = "homebase_id"
+        case studentName = "student_name"
+        case date, type, description
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.lossyString(.id)
+        homebaseID = (try c.decodeIfPresent(Int.self, forKey: .homebaseID)) ?? 0
+        studentName = (try c.decodeIfPresent(String.self, forKey: .studentName)) ?? ""
+        date = String(((try c.decodeIfPresent(String.self, forKey: .date)) ?? "").prefix(10))
+        type = (try c.decodeIfPresent(String.self, forKey: .type)) ?? ""
+        description = try c.decodeIfPresent(String.self, forKey: .description)
+    }
+}
+
 // ── Needs review ──────────────────────────────────────────────────────────
 
 struct NeedsReviewBreak: Decodable, Equatable {

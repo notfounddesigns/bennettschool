@@ -12,8 +12,9 @@ as the web portal and has no third-party dependencies.
 | Timeclock kiosk: manager unlock, PIN pad, clock in/out, breaks, punch photo (saved for managers, never shown to the student) | Shared iPad | Built |
 | Management dashboard: roster with clock status, filters, sorting and absence flags; student detail (timeclock, DE hours, grades) beside the roster on iPad; Needs Review with mark-reviewed; activity log; view as student, set PIN, reset password | Managers | Built |
 | Management dashboard: add and edit timeclock entries, add/edit/delete DE hours and grades, punch photos for each shift | Managers | Built |
-| Management dashboard: add a student, edit a student's name and role, remove a student from the roster; monthly attendance export | Managers | Built |
-| Management dashboard: compare view, needs-attention items, live updates | Managers | Not built — use the web portal |
+| Management dashboard: add a student, edit a student's name and role, remove a student from the roster; monthly attendance export; needs-attention items with resolve and resolve all | Managers | Built |
+| Management dashboard: live updates to clock status, hours and Needs Review while the app is open | Managers | Built |
+| Management dashboard: compare view | Managers | Not planned |
 
 ## Running it
 
@@ -79,12 +80,6 @@ Each run uses the workflow run number as the build number. Raise
 
 ## What is left
 
-**Management features (web portal only for now)**
-
-- Compare view
-- Needs-attention items
-- Live updates
-
 **Kiosk**
 
 - Require a manager password to lock or exit the kiosk. Today anyone can tap
@@ -96,6 +91,8 @@ Each run uses the workflow run number as the build number. Raise
 - Saving, editing and deleting records
 - Adding, editing and removing a student
 - Exporting a month and sharing or saving the file
+- Needs-attention items: loading, filtering, resolving one and resolving all
+- Live updates: the roster changing when someone punches on the kiosk, and reconnecting after the app has been in the background
 - Punch photos loading for a shift
 - The Face ID / Touch ID prompt and sign-in
 - Roster tile filtering, the sort menu and swipe actions

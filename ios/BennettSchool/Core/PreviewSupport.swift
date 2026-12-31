@@ -11,7 +11,7 @@ import FoundationNetworking
 enum PreviewScreen: String, CaseIterable {
     case login, loginBiometric, setPassword, dashboard, hours, examGrades, wsGrades, changePin
     case manager, managerStudent, managerReview, managerActivity
-    case managerAddEntry, managerEditShift, managerPhotos, managerAddStudent, managerEditStudent, managerExport
+    case managerAddEntry, managerEditShift, managerPhotos, managerAddStudent, managerEditStudent, managerExport, managerAttention
     case kioskLocked, kioskPin, kioskActions, kioskSuccess
 
     static let current: PreviewScreen? =
@@ -46,6 +46,14 @@ enum PreviewData {
             return (200, roster)
         case _ where path.hasSuffix("/profiles_view") && query.contains("homebase_id=in."):
             return (200, #"[{"homebase_id":101,"name":"jordan avery"},{"homebase_id":104,"name":"riley chen"}]"#)
+        case _ where path.hasSuffix("/needs_attention_items"):
+            return (200, "[" + [
+                ("n1", 103, "devon price", 1, "no_clock_in"), ("n2", 105, "sam okafor", 1, "no_clock_in"),
+                ("n3", 107, "avery martinez", 1, "no_timepunch_image"), ("n4", 104, "riley chen", 2, "no_clock_out"),
+                ("n5", 105, "sam okafor", 2, "no_clock_in"), ("n6", 102, "casey nguyen", 3, "no_timepunch_image"),
+            ].map {
+                #"{"id":"\#($0.0)","homebase_id":\#($0.1),"student_name":"\#($0.2)","date":"\#(day($0.3))","type":"\#($0.4)","description":null}"#
+            }.joined(separator: ",") + "]")
         case _ where path.hasSuffix("/roles"):
             return (200, #"[{"id":1,"role_name":"Student"},{"id":2,"role_name":"CIT"},{"id":3,"role_name":"Admin"}]"#)
         case _ where path.hasSuffix("/timeclock_status"):

@@ -33,6 +33,23 @@ struct SupabaseREST {
         return try JSONDecoder().decode([Row].self, from: data)
     }
 
+    /// How many rows match, without fetching them.
+    func count(_ table: String, _ query: [URLQueryItem]) async throws -> Int {
+        var request = makeRequest(path: "rest/v1/\(table)", method: "HEAD", query: query)
+        request.setValue("count=exact", forHTTPHeaderField: "Prefer")
+        let response: URLResponse
+        do {
+            (_, response) = try await session.data(for: request)
+        } catch {
+            throw APIError(message: "Network error. Please try again.")
+        }
+        // The total follows the slash in "Content-Range: 0-24/4813".
+        guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode),
+              let total = http.value(forHTTPHeaderField: "Content-Range")?.split(separator: "/").last.flatMap({ Int($0) })
+        else { throw APIError(message: "Request failed.") }
+        return total
+    }
+
     func insert<Body: Encodable>(_ table: String, _ body: Body) async throws {
         var request = makeRequest(path: "rest/v1/\(table)", method: "POST", body: try JSONEncoder().encode(body))
         request.setValue("return=minimal", forHTTPHeaderField: "Prefer")

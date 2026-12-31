@@ -2,10 +2,11 @@ import SwiftUI
 
 /// The manager's home: roster, timesheets needing review, and activity log.
 struct ManagerDashboardView: View {
-    enum Tab: Hashable { case students, review, activity }
+    enum Tab: Hashable { case students, review, attention, activity }
 
     let manager: Student
     @StateObject private var model = ManagerModel()
+    @Environment(\.scenePhase) private var scenePhase
     @State private var tab: Tab
     @State private var selectedStudent: Int?
     @State private var columns: NavigationSplitViewVisibility = .all
@@ -14,6 +15,14 @@ struct ManagerDashboardView: View {
         self.manager = manager
         _tab = State(initialValue: initialTab)
         _selectedStudent = State(initialValue: initialStudentID)
+    }
+
+    private static var isScreenshotMode: Bool {
+        #if DEBUG
+        return PreviewScreen.current != nil
+        #else
+        return false
+        #endif
     }
 
     var body: some View {
@@ -52,12 +61,24 @@ struct ManagerDashboardView: View {
             .tag(Tab.review)
 
             NavigationStack {
+                NeedsAttentionView(manager: manager)
+            }
+            .tabItem { Label("Attention", systemImage: "bell") }
+            .tag(Tab.attention)
+
+            NavigationStack {
                 ActivityLogView(model: model)
             }
             .tabItem { Label("Activity", systemImage: "list.bullet.rectangle") }
             .tag(Tab.activity)
         }
         .task { await model.load() }
+        // Live updates run only while the app is on screen. Coming back to
+        // the foreground reconnects, which also refreshes the roster.
+        .task(id: scenePhase) {
+            guard scenePhase == .active, !Self.isScreenshotMode else { return }
+            await TimeclockWatcher.run { [model] in await model.refreshLive() }
+        }
         .alert(model.notice ?? "", isPresented: Binding(get: { model.notice != nil }, set: { if !$0 { model.notice = nil } })) {
             Button("OK", role: .cancel) {}
         }

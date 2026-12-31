@@ -139,6 +139,18 @@ enum Sections {
         )
     }
 
+    /// Groups rows by a yyyy-MM-dd date they already carry.
+    static func byDate<Item>(
+        _ items: [Item], date: (Item) -> String, today: String = Roster.localDay()
+    ) -> [RecordSection<Item>] {
+        group(
+            items,
+            key: { String(date($0).prefix(10)) },
+            title: { Format.dayTitle($0, today: today) },
+            hours: { _ in 0 }
+        )
+    }
+
     private static func group<Item>(
         _ items: [Item], key: (Item) -> String, title: (String) -> String, hours: (Item) -> Double
     ) -> [RecordSection<Item>] {

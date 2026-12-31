@@ -106,6 +106,69 @@ extension API {
         }
     }
 
+    // ── Needs attention ───────────────────────────────────────────────────
+
+    /// The most open items one request loads. There can be thousands.
+    static let attentionPageSize = 200
+
+    private static func openAttention(_ type: AttentionType?) -> [URLQueryItem] {
+        var query: [URLQueryItem] = [.eq("is_resolved", "false")]
+        if let type { query.append(.eq("type", type.rawValue)) }
+        return query
+    }
+
+    /// The newest open items, optionally of one type.
+    static func fetchAttention(type: AttentionType?) async throws -> [AttentionItem] {
+        do {
+            return try await db.select("needs_attention_items", openAttention(type) + [
+                .select("id,homebase_id,student_name,date,type,description"),
+                URLQueryItem(name: "order", value: "date.desc,student_name.asc,id.asc"),
+                URLQueryItem(name: "limit", value: String(attentionPageSize)),
+            ])
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch {
+            throw APIError(message: "Failed to load needs attention items")
+        }
+    }
+
+    /// How many open items there are of each type.
+    static func countAttention() async throws -> [AttentionType: Int] {
+        try await withThrowingTaskGroup(of: (AttentionType, Int).self) { group in
+            for type in AttentionType.allCases {
+                group.addTask {
+                    (type, try await db.count("needs_attention_items", openAttention(type) + [.select("id")]))
+                }
+            }
+            var counts: [AttentionType: Int] = [:]
+            for try await (type, count) in group { counts[type] = count }
+            return counts
+        }
+    }
+
+    private struct ResolveAttention: Encodable {
+        let is_resolved = true
+        let resolved_at = Format.isoNow()
+    }
+
+    static func resolveAttention(id: String) async throws {
+        do {
+            try await db.update("needs_attention_items", matching: [.eq("id", id)], ResolveAttention())
+        } catch {
+            throw APIError(message: "Failed to resolve item")
+        }
+    }
+
+    /// Resolves every open item, or every open item of one type, in one
+    /// request, including those not loaded on screen.
+    static func resolveAllAttention(type: AttentionType?) async throws {
+        do {
+            try await db.update("needs_attention_items", matching: openAttention(type), ResolveAttention())
+        } catch {
+            throw APIError(message: "Failed to resolve items")
+        }
+    }
+
     /// The month's attendance workbook (.xlsx), built by the same edge
     /// function the web portal downloads from.
     static func exportAttendance(month: Int, year: Int) async throws -> Data {

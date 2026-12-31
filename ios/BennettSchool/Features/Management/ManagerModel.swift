@@ -10,6 +10,9 @@ final class ManagerModel: ObservableObject {
     @Published private(set) var hasLoaded = false
     @Published var notice: String?
 
+    /// Kept so a live refresh can rebuild the roster without refetching them.
+    private var grades: [Int: [GradeEntry]] = [:]
+
     var summary: RosterSummary { Roster.summary(groups) }
 
     func group(_ homebaseID: Int) -> StudentGroup? {
@@ -33,6 +36,7 @@ final class ManagerModel: ObservableObject {
             var missing: [String] = []
             var gradeMap: [Int: [GradeEntry]] = [:]
             do { gradeMap = try await grades } catch { missing.append("grades") }
+            self.grades = gradeMap
             groups = Roster.group(employees: roster, entries: clock, grades: gradeMap)
             do { needsReview = try await review } catch { missing.append("timesheets needing review") }
             do { auditLog = try await log } catch { missing.append("the activity log") }
@@ -45,6 +49,19 @@ final class ManagerModel: ObservableObject {
         } catch {
             notice = "Failed to load the dashboard. Pull down to try again."
         }
+    }
+
+    /// Refreshes what a punch can change: clock status, hours and the
+    /// timesheets needing review. Quiet on failure; the next change or a pull
+    /// to refresh tries again.
+    func refreshLive() async {
+        guard hasLoaded, !loading else { return }
+        async let employees = API.fetchEmployees()
+        async let shifts = API.fetchTimeclockStatus()
+        async let review = API.fetchNeedsReview()
+        guard let roster = try? await employees, let clock = try? await shifts, !Task.isCancelled else { return }
+        groups = Roster.group(employees: roster, entries: clock, grades: grades)
+        if let fresh = try? await review, !Task.isCancelled { needsReview = fresh }
     }
 
     /// Accepts an auto-fixed timesheet as it stands and removes it from the list.
