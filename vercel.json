@@ -1,8 +1,19 @@
 {
+  "git": {
+    "deploymentEnabled": {
+      "main": true,
+      "**": false
+    }
+  },
   "redirects": [
     {
       "source": "/",
-      "has": [{ "type": "host", "value": "timeclock.bscdecatur.com" }],
+      "has": [
+        {
+          "type": "host",
+          "value": "timeclock.bscdecatur.com"
+        }
+      ],
       "destination": "/timeclock.html",
       "permanent": false
     }
