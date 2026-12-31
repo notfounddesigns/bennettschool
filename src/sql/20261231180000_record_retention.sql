@@ -165,7 +165,7 @@ GRANT EXECUTE ON FUNCTION public.students_due_for_removal() TO service_role;
 GRANT EXECUTE ON FUNCTION public.remove_student_records(numeric) TO service_role;
 
 -- The activity log gains one action. Keep this list the same as AuditAction
--- in src/lib/api.ts, plus student_purged, which only the database writes.
+-- in src/lib/api.ts. student_purged is written only by the database.
 ALTER TABLE public.audit_log
   DROP CONSTRAINT IF EXISTS audit_log_action_check,
   ADD CONSTRAINT audit_log_action_check CHECK (action = ANY (ARRAY[
