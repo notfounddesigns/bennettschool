@@ -68,7 +68,7 @@ enum PreviewData {
                 : #"[{"id":"r1","homebase_id":101,"date":"\#(day(1))","clock_in":"\#(day(1))T13:55:00+00:00","clock_out":"\#(day(1))T23:00:00+00:00","hours_worked":9.08,"auto_closed":true,"timeclock_breaks":[]}]"#)
         case _ where path.hasSuffix("/audit_log"):
             return (200, #"[{"id":"a1","actor_name":"morgan ellis","action":"timeclock_reviewed","target_name":"riley chen","description":"Marked an auto-fixed timesheet reviewed for Riley Chen (\#(day(3)))","created_at":"\#(day(0))T15:12:00+00:00"},{"id":"a2","actor_name":"morgan ellis","action":"pin_reset","target_name":"sam okafor","description":"Set PIN for Sam Okafor","created_at":"\#(day(0))T14:40:00+00:00"},{"id":"a3","actor_name":"jordan avery","action":"login","target_name":"jordan avery","description":"jordan avery signed in","created_at":"\#(day(0))T13:58:00+00:00"},{"id":"a4","actor_name":"morgan ellis","action":"grade_update","target_name":"taylor brooks","description":"Edited an exam grade entry (Chapter 12 Exam / Theory)","created_at":"\#(day(1))T20:05:00+00:00"},{"id":"a5","actor_name":"morgan ellis","action":"view_as_student","target_name":"jordan avery","description":"morgan ellis viewed jordan avery's dashboard","created_at":"\#(day(1))T18:31:00+00:00"}]"#)
-        case _ where path.hasSuffix("/profiles_view"):
+        case _ where path.hasSuffix("/student_totals_view"):
             return (200, #"[{"homebase_id":101,"name":"jordan avery","total_hrs":1012.5,"hrs_to_graduate":487.5,"percent_complete":67.5}]"#)
         case _ where path.hasSuffix("/profiles"):
             return (200, #"[{"homebase_id":101}]"#)

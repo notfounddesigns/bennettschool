@@ -130,7 +130,9 @@ enum API {
         let me = URLQueryItem.eq("homebase_id", homebaseID)
         let byDate = URLQueryItem.order("date")
 
-        async let profileRows: [ProfileRow] = db.select("profiles_view", [
+        // Not profiles_view: that leaves Test-role accounts out, and they still
+        // need their own totals.
+        async let profileRows: [ProfileRow] = db.select("student_totals_view", [
             .select("homebase_id,name,total_hrs,hrs_to_graduate,percent_complete"), me,
         ])
         async let hoursRows: [HoursRow] = db.select("hours", [.select("homebase_id,date,hours"), me, byDate])

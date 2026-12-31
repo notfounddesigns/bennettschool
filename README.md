@@ -46,6 +46,7 @@ favicon.ico
 | `set-password` | POST | Sets your own password, or (manager) adds a student or resets a password |
 | `set-pin` / `change-pin` | POST | Sets or changes a timeclock PIN: your own, or anyone's for a manager |
 | `admin-profile` | POST | Manager only: rename a student, change their role, remove them, clear their password |
+| `verify-pin` | POST | Kiosk: finds the student a 6-digit PIN belongs to. Students removed from the roster are refused |
 | `purge-departed-students` | POST | Scheduled: deletes the records of students who left more than `retention_days` ago |
 | `homebase` | GET | Proxy to HomeBase API (e.g. `?resource=employees`) |
 | `sync-hours-by-date` | POST | Pulls timecards from HomeBase for a given date and inserts into `hours` |
@@ -61,6 +62,10 @@ favicon.ico
 The source for the functions above is in `supabase/functions/`. They are deployed to Supabase by hand from those files.
 
 Both session migrations are applied to the live project (2026-12-31). `src/sql/20261231170000_session_tokens.sql` added the sessions table and `has_pin`. `src/sql/20261231170100_lock_profile_credentials.sql` made the token mandatory, hid `password_hash` and `pin_hash` from the publishable key, and stopped direct writes to `profiles`; the steps to undo it are at the top of that file.
+
+### Test accounts
+
+An account with the Test role (`roles.role_id = 99`) signs in and punches like a student but is left out of the roster (`profiles_view`), clock status (`timeclock_status`), the monthly export (`monthly_hours_view`), Needs Review and the nightly attendance check. A signed-in student's own totals come from `student_totals_view`, which includes Test accounts, so such an account still sees its own dashboard. The App Review account is one of these.
 
 ### Record retention
 
