@@ -314,6 +314,62 @@ extension API {
         }
     }
 
+    // ── Students ──────────────────────────────────────────────────────────
+
+    /// The password a newly added student signs in with the first time.
+    static let defaultStudentPassword = "Welcome123"
+
+    static func fetchRoles() async throws -> [Role] {
+        do {
+            return try await db.select("roles", [.select("id,role_name"), .order("id", descending: false)])
+        } catch {
+            throw APIError(message: "Failed to load roles")
+        }
+    }
+
+    /// Creates a profile with the default password. A student added here has
+    /// no Homebase record, so the id is the current time in milliseconds, as
+    /// on the web.
+    static func addStudent(name: String, roleID: Int) async throws -> Student {
+        let student = Student(
+            homebaseID: Int(Date().timeIntervalSince1970 * 1000), name: name, roleID: roleID
+        )
+        do {
+            try await setPassword(for: student, password: defaultStudentPassword)
+            try await updateStudentRole(student.homebaseID, roleID: roleID)
+        } catch {
+            throw APIError(message: "Could not add student. Please try again.")
+        }
+        return student
+    }
+
+    static func updateStudentName(_ homebaseID: Int, name: String) async throws {
+        struct Body: Encodable { let name: String }
+        do {
+            try await db.update("profiles", matching: [.eq("homebase_id", homebaseID)], Body(name: name))
+        } catch {
+            throw APIError(message: "Failed to update name")
+        }
+    }
+
+    static func updateStudentRole(_ homebaseID: Int, roleID: Int) async throws {
+        struct Body: Encodable { let role_id: Int }
+        do {
+            try await db.update("profiles", matching: [.eq("homebase_id", homebaseID)], Body(role_id: roleID))
+        } catch {
+            throw APIError(message: "Failed to update role")
+        }
+    }
+
+    /// Takes the student off the roster. Their profile and hours are kept.
+    static func removeStudent(_ homebaseID: Int) async throws {
+        do {
+            try await db.update("profiles", matching: [.eq("homebase_id", homebaseID)], Deactivate())
+        } catch {
+            throw APIError(message: "Failed to remove student")
+        }
+    }
+
     private struct Deactivate: Encodable {
         let is_active = false
     }

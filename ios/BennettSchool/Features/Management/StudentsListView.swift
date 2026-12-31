@@ -11,6 +11,8 @@ struct StudentsListView: View {
     @State private var bucket: RosterBucket?
     @State private var pinTarget: Student?
     @State private var viewAsTarget: Student?
+    @State private var addingStudent = false
+    @State private var exporting = false
 
     private var sort: RosterSort { RosterSort(rawValue: sortRaw) ?? .status }
 
@@ -54,6 +56,9 @@ struct StudentsListView: View {
         .navigationBackground()
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
+                Button("Add Student", systemImage: "person.badge.plus") { addingStudent = true }
+            }
+            ToolbarItem(placement: .topBarTrailing) {
                 Menu {
                     Picker("Sort by", selection: $sortRaw) {
                         ForEach(RosterSort.allCases) { Text($0.label).tag($0.rawValue) }
@@ -65,6 +70,8 @@ struct StudentsListView: View {
             }
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
+                    Button("Export Attendance", systemImage: "square.and.arrow.up") { exporting = true }
+                        .disabled(model.groups.isEmpty)
                     Button("Start Timeclock Kiosk", systemImage: "clock.badge.checkmark") {
                         session.startKiosk(unlockedBy: manager)
                     }
@@ -83,6 +90,16 @@ struct StudentsListView: View {
             }
         }
         .modifier(StudentActionSheets(model: model, manager: manager, pinTarget: $pinTarget, viewAsTarget: $viewAsTarget))
+        .sheet(isPresented: $exporting) { ExportSheet() }
+        .sheet(isPresented: $addingStudent) {
+            StudentEditorSheet(manager: manager, mode: .add) { saved, message in
+                Task { @MainActor in
+                    await model.load()
+                    selection = saved.homebaseID
+                    model.notice = message
+                }
+            }
+        }
     }
 }
 

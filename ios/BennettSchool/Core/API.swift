@@ -263,6 +263,8 @@ enum API {
         case gradeUpdate = "grade_update"
         case gradeRemove = "grade_remove"
         case viewAsStudent = "view_as_student"
+        case roleChange = "role_change"
+        case studentRemoved = "student_removed"
     }
 
     /// Records who did what. With no target given, the actor is the target

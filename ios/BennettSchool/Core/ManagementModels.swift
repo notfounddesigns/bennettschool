@@ -35,6 +35,23 @@ struct MgmtEmployee: Decodable, Equatable, Identifiable {
     }
 }
 
+/// A role a profile can hold, from the `roles` table.
+struct Role: Decodable, Equatable, Identifiable {
+    let id: Int
+    let name: String
+
+    enum CodingKeys: String, CodingKey {
+        case id
+        case name = "role_name"
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(Int.self, forKey: .id)
+        name = (try c.decodeIfPresent(String.self, forKey: .name)) ?? ""
+    }
+}
+
 /// One shift from the `timeclock_status` view.
 struct TimeclockStatusEntry: Decodable, Equatable, Identifiable {
     let homebaseID: Int

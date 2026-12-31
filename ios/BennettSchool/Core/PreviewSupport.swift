@@ -11,7 +11,7 @@ import FoundationNetworking
 enum PreviewScreen: String, CaseIterable {
     case login, loginBiometric, setPassword, dashboard, hours, examGrades, wsGrades, changePin
     case manager, managerStudent, managerReview, managerActivity
-    case managerAddEntry, managerEditShift, managerPhotos
+    case managerAddEntry, managerEditShift, managerPhotos, managerAddStudent, managerEditStudent, managerExport
     case kioskLocked, kioskPin, kioskActions, kioskSuccess
 
     static let current: PreviewScreen? =
@@ -46,6 +46,8 @@ enum PreviewData {
             return (200, roster)
         case _ where path.hasSuffix("/profiles_view") && query.contains("homebase_id=in."):
             return (200, #"[{"homebase_id":101,"name":"jordan avery"},{"homebase_id":104,"name":"riley chen"}]"#)
+        case _ where path.hasSuffix("/roles"):
+            return (200, #"[{"id":1,"role_name":"Student"},{"id":2,"role_name":"CIT"},{"id":3,"role_name":"Admin"}]"#)
         case _ where path.hasSuffix("/timeclock_status"):
             return (200, shifts)
         case _ where path.hasSuffix("/timeclock_breaks"):

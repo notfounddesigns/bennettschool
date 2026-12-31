@@ -45,6 +45,12 @@ struct PreviewRoot: View {
             }
         case .managerPhotos:
             PreviewShiftLoader { PunchPhotosSheet(studentName: PreviewData.student.name, entry: $0) }
+        case .managerAddStudent:
+            StudentEditorSheet(manager: PreviewData.manager, mode: .add) { _, _ in }
+        case .managerEditStudent:
+            StudentEditorSheet(manager: PreviewData.manager, mode: .edit(PreviewData.student)) { _, _ in }
+        case .managerExport:
+            ExportSheet()
         case .kioskLocked, .kioskPin, .kioskActions, .kioskSuccess:
             KioskView()
         }
