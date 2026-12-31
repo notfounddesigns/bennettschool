@@ -4,11 +4,15 @@
 
 - [ ] Click outside to close modals
 
-- [ ] Create a plan to redo the BSC website (https://www.bscdecatur.com/) from scratch
-  - It is currently built with a site builder and hosted there (which one is not known yet)
-  - Goal: build it from scratch in this repo and host it from here, so everything runs from this repo
-  - The site accepts payments, so the plan has to cover how those are handled
-  - [ ] Find out which site builder and payment provider it uses, and what the site contains (pages, forms, payments)
+- [ ] Rebuild the BSC website (https://www.bscdecatur.com/) in this repo. Plan: `website/PLAN.md`
+  - [ ] Inventory: copy text and images into the repo; get form settings and past enrollment-fee orders from Squarespace
+  - [ ] Confirm DNS access for `bscdecatur.com` with Brittanie
+  - [ ] Design: two or three directions for the Home page, Brittanie picks one
+  - [ ] Build the pages on a preview address
+  - [ ] Website tab in the portal so Brittanie can edit prices, hours, FAQs, staff, testimonials and an announcement
+  - [ ] Enrollment fee payment with Stripe, behind a replaceable provider module
+  - [ ] Inquiry form that emails the school (needs an email service)
+  - [ ] Review, launch on `www.bscdecatur.com`, then cancel Squarespace
 
 - [ ] Punch photo face check: built but switched off (see "Punch photo face check" in `README.md`)
   - [ ] Fix what the kiosk camera sees. About three in four existing photos show the ceiling, a chin, a hand or a covered lens instead of a face. Tilt or raise the tablet, or show a camera preview on the kiosk before the punch
