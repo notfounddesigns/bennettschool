@@ -32,7 +32,7 @@ Minimum OS is iOS / iPadOS 17.
 
 ```
 BennettSchool/
-  App/        entry point, session state, theme
+  App/        entry point, session state, theme (colours, motion, chips), toasts
   Core/       config, models, Supabase client, API calls, Keychain, formatting
   Features/
     Auth/     sign in, set password

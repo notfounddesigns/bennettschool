@@ -44,6 +44,7 @@ struct ChangePinView: View {
                         .disabled(loading)
                     }
                 }
+                .animation(Motion.quick, value: error)
                 .frame(maxWidth: Theme.formWidth)
                 .padding(24)
                 .frame(maxWidth: .infinity)

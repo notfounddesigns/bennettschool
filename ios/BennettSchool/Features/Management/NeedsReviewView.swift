@@ -26,6 +26,7 @@ struct NeedsReviewView: View {
             }
         }
         .searchable(text: $search, prompt: "Search by name")
+        .sensoryFeedback(.success, trigger: model.needsReview.count) { old, new in new < old }
         .navigationTitle("Needs Review")
     }
 
@@ -36,10 +37,7 @@ struct NeedsReviewView: View {
                     .font(.body.weight(.medium))
                     .foregroundStyle(Theme.cream)
                 Spacer(minLength: 8)
-                Text("\(Format.hours(entry.hoursWorked ?? 0, precision: 1)) hrs")
-                    .font(.body.weight(.medium))
-                    .foregroundStyle(Theme.cream)
-                    .monospacedDigit()
+                Chip(text: "\(Format.hours(entry.hoursWorked ?? 0, precision: 1)) hrs", systemImage: "clock")
             }
 
             VStack(alignment: .leading, spacing: 4) {

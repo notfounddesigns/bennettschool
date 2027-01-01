@@ -5,6 +5,7 @@ struct KioskView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @StateObject private var model = KioskModel()
     @State private var gate: Gate?
 
@@ -53,11 +54,14 @@ struct KioskView: View {
 
             Spacer(minLength: 16)
 
-            Group {
+            // A ZStack, so the outgoing and incoming steps overlap while they
+            // cross-fade instead of stacking.
+            ZStack {
                 if model.restoring {
                     ProgressView().tint(Theme.blush)
                 } else if model.locked {
                     lockedCard
+                        .transition(stepTransition)
                 } else {
                     unlockedContent
                 }
@@ -65,6 +69,10 @@ struct KioskView: View {
             .frame(maxWidth: isLarge ? 560 : Theme.formWidth)
             .padding(.horizontal, 24)
             .dynamicTypeSize(isLarge ? max(typeSize, .xxxLarge) : typeSize)
+            // Each step of a punch fades and settles into place.
+            .animation(Motion.standard, value: model.step)
+            .animation(Motion.standard, value: model.locked)
+            .animation(Motion.standard, value: model.restoring)
 
             Spacer(minLength: 16)
 
@@ -180,13 +188,21 @@ struct KioskView: View {
         switch model.step {
         case .idle, .loading:
             PinPad(model: model, keySize: isLarge ? 112 : 76)
+                .transition(stepTransition)
         case .actions:
             actionsCard
+                .transition(stepTransition)
         case .success:
             resultCard(systemImage: "checkmark.circle.fill", color: Theme.sage)
+                .transition(stepTransition)
         case .failure:
             resultCard(systemImage: "xmark.circle.fill", color: Theme.error)
+                .transition(stepTransition)
         }
+    }
+
+    private var stepTransition: AnyTransition {
+        reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.96))
     }
 
     private var actionsCard: some View {
@@ -242,10 +258,7 @@ struct KioskView: View {
 
     private func resultCard(systemImage: String, color: Color) -> some View {
         VStack(spacing: 18) {
-            Image(systemName: systemImage)
-                .font(.system(size: 64))
-                .foregroundStyle(color)
-                .accessibilityHidden(true)
+            ResultIcon(systemImage: systemImage, color: color)
             Text(model.message)
                 .font(.title3.weight(.medium))
                 .foregroundStyle(Theme.cream)
@@ -282,36 +295,42 @@ private struct PinPad: View {
                     Circle()
                         .fill(index < model.pin.count ? Theme.blush : Theme.surfaceRaised)
                         .frame(width: keySize * 0.21, height: keySize * 0.21)
+                        .scaleEffect(index < model.pin.count ? 1.2 : 1)
+                        .animation(Motion.quick, value: index < model.pin.count)
                 }
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("\(model.pin.count) of \(Config.pinLength) digits entered")
 
-            if model.step == .loading {
-                ProgressView()
-                    .tint(Theme.blush)
-                    .frame(height: 4 * keySize + 3 * 16)
-            } else {
-                Grid(horizontalSpacing: 20, verticalSpacing: 16) {
-                    ForEach(0..<3, id: \.self) { row in
-                        GridRow {
-                            ForEach(1...3, id: \.self) { column in
-                                digitKey(row * 3 + column)
+            ZStack {
+                if model.step == .loading {
+                    ProgressView()
+                        .tint(Theme.blush)
+                        .frame(height: 4 * keySize + 3 * 16)
+                } else {
+                    Grid(horizontalSpacing: 20, verticalSpacing: 16) {
+                        ForEach(0..<3, id: \.self) { row in
+                            GridRow {
+                                ForEach(1...3, id: \.self) { column in
+                                    digitKey(row * 3 + column)
+                                }
                             }
                         }
-                    }
-                    GridRow {
-                        Color.clear.frame(width: keySize, height: keySize)
-                        digitKey(0)
-                        Button {
-                            model.deleteDigit()
-                        } label: {
-                            Image(systemName: "delete.left")
-                                .font(.title2)
-                                .foregroundStyle(Theme.cream)
-                                .frame(width: keySize, height: keySize)
+                        GridRow {
+                            Color.clear.frame(width: keySize, height: keySize)
+                            digitKey(0)
+                            Button {
+                                model.deleteDigit()
+                            } label: {
+                                Image(systemName: "delete.left")
+                                    .font(.title2)
+                                    .foregroundStyle(Theme.cream)
+                                    .frame(width: keySize, height: keySize)
+                                    .contentShape(Circle())
+                            }
+                            .buttonStyle(PressScaleButtonStyle())
+                            .accessibilityLabel("Delete")
                         }
-                        .accessibilityLabel("Delete")
                     }
                 }
             }
@@ -327,8 +346,40 @@ private struct PinPad: View {
                 .font(.system(size: keySize * 0.4, weight: .medium))
                 .foregroundStyle(Theme.cream)
                 .frame(width: keySize, height: keySize)
-                .background(Theme.surface, in: Circle())
         }
+        .buttonStyle(KeyButtonStyle())
+    }
+}
+
+/// A PIN key: lights up and dips the moment it is touched, so fast entry
+/// always shows which key registered.
+private struct KeyButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .background(configuration.isPressed ? Theme.surfaceRaised : Theme.surface, in: Circle())
+            .overlay { Circle().strokeBorder(Theme.border) }
+            .contentShape(Circle())
+            .pressScale(configuration.isPressed, to: 0.94)
+    }
+}
+
+/// The tick or cross on a result card, popping in once.
+private struct ResultIcon: View {
+    let systemImage: String
+    let color: Color
+    @State private var shown = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        Image(systemName: systemImage)
+            .font(.system(size: 64))
+            .foregroundStyle(color)
+            .scaleEffect(shown || reduceMotion ? 1 : 0.5)
+            .opacity(shown ? 1 : 0)
+            .onAppear {
+                withAnimation(.spring(duration: 0.45, bounce: 0.35)) { shown = true }
+            }
+            .accessibilityHidden(true)
     }
 }
 
