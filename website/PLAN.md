@@ -102,6 +102,10 @@ Surveyed 2026-12-31 from the public pages.
    **C · Soft** (blush and sage, rounded cards, the portal's colours). They
    are on a design canvas that is private until shared:
    <https://claude.ai/artifact/2qSyvpDzm4xdVn2do3WNtj>. Waiting on a pick.
+   For viewing on a phone or tablet they are also served, unlisted and marked
+   `noindex`, from the portal at `https://dashboard.bscdecatur.com/preview/`
+   (`/preview/editorial/`, `/preview/studio/`, `/preview/soft/`). To remove
+   them, delete `public/preview/` and merge to `main`.
 3. **Build the pages** with content from the inventory, on a preview address.
 4. **Content editing:** the Website tab, its tables and the rebuild on save.
 5. **Payments:** the school opens a Stripe account; build and test the
