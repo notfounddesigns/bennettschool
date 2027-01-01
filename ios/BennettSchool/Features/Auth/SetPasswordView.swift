@@ -40,7 +40,9 @@ struct SetPasswordView: View {
                     .foregroundStyle(Theme.muted)
                     .frame(maxWidth: .infinity)
             }
+            .animation(Motion.quick, value: error)
             .card()
+            .appear()
             .frame(maxWidth: Theme.formWidth)
             .padding(24)
             .frame(maxWidth: .infinity)

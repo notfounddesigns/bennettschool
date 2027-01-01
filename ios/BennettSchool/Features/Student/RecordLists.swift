@@ -151,9 +151,7 @@ private struct RecordList<Rows: View>: View {
     var body: some View {
         Group {
             if isEmpty {
-                Text(emptyMessage)
-                    .font(.subheadline)
-                    .foregroundStyle(Theme.muted)
+                EmptyState(message: emptyMessage)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 List { rows() }
@@ -166,10 +164,7 @@ private struct RecordList<Rows: View>: View {
                                 Text(summary.label)
                                     .foregroundStyle(Theme.muted)
                                 Spacer(minLength: 8)
-                                Text(summary.value)
-                                    .fontWeight(.semibold)
-                                    .foregroundStyle(Theme.cream)
-                                    .monospacedDigit()
+                                Chip(text: summary.value, color: Theme.blush)
                             }
                             .font(.subheadline)
                             .padding(.horizontal, 16)

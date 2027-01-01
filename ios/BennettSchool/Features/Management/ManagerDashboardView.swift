@@ -7,6 +7,7 @@ struct ManagerDashboardView: View {
     let manager: Student
     @StateObject private var model = ManagerModel()
     @Environment(\.scenePhase) private var scenePhase
+    @EnvironmentObject private var toasts: ToastCenter
     @State private var tab: Tab
     @State private var selectedStudent: Int?
     @State private var columns: NavigationSplitViewVisibility = .all
@@ -41,9 +42,7 @@ struct ManagerDashboardView: View {
                         .id(selectedStudent)
                         .navigationBackground()
                 } else {
-                    Text("Select a student")
-                        .font(.subheadline)
-                        .foregroundStyle(Theme.muted)
+                    EmptyState(systemImage: "person.crop.circle", message: "Select a student")
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .background(Theme.background.ignoresSafeArea())
                 }
@@ -79,8 +78,10 @@ struct ManagerDashboardView: View {
             guard scenePhase == .active, !Self.isScreenshotMode else { return }
             await TimeclockWatcher.run { [model] in await model.refreshLive() }
         }
-        .alert(model.notice ?? "", isPresented: Binding(get: { model.notice != nil }, set: { if !$0 { model.notice = nil } })) {
-            Button("OK", role: .cancel) {}
+        .onChange(of: model.toast) { _, toast in
+            guard let toast else { return }
+            toasts.show(toast)
+            model.toast = nil
         }
     }
 }
@@ -123,9 +124,7 @@ struct ManagementList<Header: View, Rows: View>: View {
                 if !model.hasLoaded && model.loading {
                     ProgressView().tint(Theme.blush)
                 } else if model.hasLoaded && isEmpty {
-                    Text(emptyMessage)
-                        .font(.subheadline)
-                        .foregroundStyle(Theme.muted)
+                    EmptyState(message: emptyMessage)
                 }
             }
             .safeAreaInset(edge: .top, spacing: 0) {

@@ -42,9 +42,7 @@ struct ManagedStudentDetailView: View {
             if let group = model.group(studentID) {
                 content(group)
             } else {
-                Text("This student is no longer on the roster.")
-                    .font(.subheadline)
-                    .foregroundStyle(Theme.muted)
+                EmptyState(systemImage: "person.crop.circle.badge.questionmark", message: "This student is no longer on the roster.")
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(Theme.background.ignoresSafeArea())
             }
@@ -144,7 +142,7 @@ struct ManagedStudentDetailView: View {
             StudentEditorSheet(manager: manager, mode: .edit(group.asStudent)) { _, message in
                 Task { @MainActor in
                     await model.load()
-                    model.notice = message
+                    model.toast = .success(message)
                 }
             }
         }
@@ -250,9 +248,15 @@ struct ManagedStudentDetailView: View {
                     Text(Format.titleCase(group.name))
                         .font(.title3.weight(.semibold))
                         .foregroundStyle(Theme.cream)
-                    Text([group.roleName, group.status.label].filter { !$0.isEmpty }.joined(separator: " · "))
-                        .font(.footnote)
-                        .foregroundStyle(Theme.muted)
+                    HStack(spacing: 6) {
+                        if !group.roleName.isEmpty {
+                            Text(group.roleName)
+                                .font(.footnote)
+                                .foregroundStyle(Theme.muted)
+                                .lineLimit(1)
+                        }
+                        Chip(text: group.status.label, color: group.status.color)
+                    }
                 }
             }
 
@@ -260,14 +264,14 @@ struct ManagedStudentDetailView: View {
                 HStack {
                     Text("Progress")
                     Spacer()
-                    Text("\(Format.hours(group.percentComplete, precision: 1))%")
-                        .monospacedDigit()
+                    Chip(text: "\(Format.hours(group.percentComplete, precision: 1))%", color: Theme.blush)
                 }
                 .font(.footnote)
                 .foregroundStyle(Theme.muted)
 
                 ProgressView(value: min(max(group.percentComplete / 100, 0), 1))
                     .tint(Theme.blush)
+                    .animation(Motion.standard, value: group.percentComplete)
 
                 HStack {
                     Text("\(Format.hours(max(group.hoursToGraduate, 0))) hrs to graduate")
@@ -277,6 +281,8 @@ struct ManagedStudentDetailView: View {
                 .font(.footnote)
                 .foregroundStyle(Theme.muted)
                 .monospacedDigit()
+                .contentTransition(.numericText())
+                .animation(Motion.standard, value: group.totalHours)
             }
         }
         .padding(.vertical, 6)
@@ -304,8 +310,9 @@ struct ManagedStudentDetailView: View {
                     try await RecordRemoval.remove(grade, student: group.asStudent, by: manager)
                 }
                 reload()
+                model.toast = .success("Entry deleted.")
             } catch {
-                model.notice = error.localizedDescription
+                model.toast = .error(error.localizedDescription)
             }
         }
     }
@@ -322,9 +329,9 @@ struct ManagedStudentDetailView: View {
                 )
                 await model.load()
                 onRemoved()
-                model.notice = "\(Format.titleCase(group.name)) has been removed."
+                model.toast = .success("\(Format.titleCase(group.name)) has been removed.")
             } catch {
-                model.notice = "Could not remove student. Please try again."
+                model.toast = .error("Could not remove student. Please try again.")
             }
         }
     }
@@ -337,9 +344,9 @@ struct ManagedStudentDetailView: View {
                     .passwordClear, actor: manager, targetID: group.homebaseID, targetName: group.name,
                     description: "Reset password for \(Format.titleCase(group.name))"
                 )
-                model.notice = "Password reset for \(Format.titleCase(group.name))."
+                model.toast = .success("Password reset for \(Format.titleCase(group.name)).")
             } catch {
-                model.notice = error.localizedDescription
+                model.toast = .error(error.localizedDescription)
             }
         }
     }
@@ -376,10 +383,7 @@ private struct ShiftRow: View {
                         }
                     }
                     Spacer(minLength: 8)
-                    Text("\(Format.hours(entry.workedHours ?? 0, precision: 1)) hrs")
-                        .font(.body.weight(.medium))
-                        .foregroundStyle(Theme.cream)
-                        .monospacedDigit()
+                    Chip(text: "\(Format.hours(entry.workedHours ?? 0, precision: 1)) hrs")
                 }
                 .contentShape(Rectangle())
                 .accessibilityElement(children: .combine)
@@ -416,10 +420,7 @@ private struct DeHoursRowView: View {
                     .foregroundStyle(Theme.muted)
             }
             Spacer(minLength: 8)
-            Text("\(Format.hours(entry.hours, precision: 1)) hrs")
-                .font(.body.weight(.medium))
-                .foregroundStyle(Theme.cream)
-                .monospacedDigit()
+            Chip(text: "\(Format.hours(entry.hours, precision: 1)) hrs")
         }
         .padding(.vertical, 2)
         .contentShape(Rectangle())
@@ -444,15 +445,17 @@ struct StudentActionSheets: ViewModifier {
     @Binding var pinTarget: Student?
     @Binding var viewAsTarget: Student?
     @EnvironmentObject private var session: AppSession
+    @EnvironmentObject private var toasts: ToastCenter
 
     func body(content: Content) -> some View {
         content
             .sheet(item: $pinTarget) { student in
-                SetPinSheet(student: student, manager: manager) { model.notice = $0 }
+                SetPinSheet(student: student, manager: manager) { model.toast = .success($0) }
             }
             .fullScreenCover(item: $viewAsTarget) { student in
                 StudentDashboardView(student: student, onExitViewAs: { viewAsTarget = nil })
                     .environmentObject(session)
+                    .environmentObject(toasts)
                     .preferredColorScheme(.dark)
                     .tint(Theme.blush)
             }
@@ -501,6 +504,7 @@ private struct SetPinSheet: View {
                     .buttonStyle(PrimaryButtonStyle())
                     .disabled(loading)
                 }
+                .animation(Motion.quick, value: error)
                 .frame(maxWidth: Theme.formWidth)
                 .padding(24)
                 .frame(maxWidth: .infinity)

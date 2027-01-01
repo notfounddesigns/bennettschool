@@ -6,6 +6,7 @@ import SwiftUI
 struct NeedsAttentionView: View {
     let manager: Student
 
+    @EnvironmentObject private var toasts: ToastCenter
     @State private var filter: AttentionType?
     @State private var items: [AttentionItem]?
     @State private var counts: [AttentionType: Int]?
@@ -14,7 +15,6 @@ struct NeedsAttentionView: View {
     @State private var working: Set<String> = []
     @State private var confirmingResolveAll = false
     @State private var resolvingAll = false
-    @State private var notice: String?
 
     private var visible: [AttentionItem] {
         let query = search.trimmingCharacters(in: .whitespaces).lowercased()
@@ -98,9 +98,6 @@ struct NeedsAttentionView: View {
         } message: {
             Text("This includes items not shown on screen. It cannot be undone in the app.")
         }
-        .alert(notice ?? "", isPresented: Binding(get: { notice != nil }, set: { if !$0 { notice = nil } })) {
-            Button("OK", role: .cancel) {}
-        }
         .task(id: filter) { await load() }
     }
 
@@ -126,11 +123,11 @@ struct NeedsAttentionView: View {
         if items == nil && !failed {
             ProgressView().tint(Theme.blush)
         } else if visible.isEmpty {
-            Text(items == nil ? "Failed to load needs attention items. Pull down to try again." : "Nothing needs attention.")
-                .font(.subheadline)
-                .foregroundStyle(Theme.muted)
-                .multilineTextAlignment(.center)
-                .padding(32)
+            if items == nil {
+                EmptyState(systemImage: "wifi.exclamationmark", message: "Failed to load needs attention items. Pull down to try again.")
+            } else {
+                EmptyState(systemImage: "checkmark.circle", message: "Nothing needs attention.")
+            }
         }
     }
 
@@ -141,9 +138,7 @@ struct NeedsAttentionView: View {
                     .font(.body.weight(.medium))
                     .foregroundStyle(Theme.cream)
                     .lineLimit(1)
-                Text(item.typeLabel)
-                    .font(.footnote)
-                    .foregroundStyle(Theme.blush)
+                Badge(text: item.typeLabel, color: Theme.blush)
                 if let description = item.description, !description.isEmpty {
                     Text(description)
                         .font(.footnote)
@@ -192,7 +187,7 @@ struct NeedsAttentionView: View {
             defer { working.remove(item.id) }
             do {
                 try await API.resolveAttention(id: item.id)
-                items?.removeAll { $0.id == item.id }
+                withAnimation(Motion.standard) { items?.removeAll { $0.id == item.id } }
                 if let type = AttentionType(rawValue: item.type), let count = counts?[type] {
                     counts?[type] = max(count - 1, 0)
                 }
@@ -203,7 +198,7 @@ struct NeedsAttentionView: View {
                 // Bring in older items once the loaded page runs low.
                 if truncated == false, (items?.isEmpty ?? false), (total ?? 0) > 0 { await load() }
             } catch {
-                notice = "Failed to resolve item."
+                toasts.show(.error("Failed to resolve item."))
             }
         }
     }
@@ -221,8 +216,9 @@ struct NeedsAttentionView: View {
                 let kind = type.map { " (\($0.label))" } ?? ""
                 API.audit(.attentionResolveAll, actor: manager, description: "Resolved \(amount)\(kind)")
                 await load()
+                toasts.show(.success(known.map { "Resolved \($0.formatted()) item\($0 == 1 ? "" : "s")." } ?? "Resolved all items."))
             } catch {
-                notice = "Failed to resolve items."
+                toasts.show(.error("Failed to resolve items."))
             }
         }
     }

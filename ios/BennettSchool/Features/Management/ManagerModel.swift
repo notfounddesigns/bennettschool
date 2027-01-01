@@ -8,7 +8,8 @@ final class ManagerModel: ObservableObject {
     @Published private(set) var auditLog: [AuditLogRecord] = []
     @Published private(set) var loading = false
     @Published private(set) var hasLoaded = false
-    @Published var notice: String?
+    /// A message for the dashboard to show as a toast.
+    @Published var toast: Toast?
 
     /// Kept so a live refresh can rebuild the roster without refetching them.
     private var grades: [Int: [GradeEntry]] = [:]
@@ -41,13 +42,13 @@ final class ManagerModel: ObservableObject {
             do { needsReview = try await review } catch { missing.append("timesheets needing review") }
             do { auditLog = try await log } catch { missing.append("the activity log") }
             if !missing.isEmpty, !Task.isCancelled {
-                notice = "Could not load \(missing.joined(separator: ", ")). Pull down to try again."
+                toast = .error("Could not load \(missing.joined(separator: ", ")). Pull down to try again.")
             }
             hasLoaded = true
         } catch is CancellationError {
             // A refresh was interrupted; keep what is on screen.
         } catch {
-            notice = "Failed to load the dashboard. Pull down to try again."
+            toast = .error("Failed to load the dashboard. Pull down to try again.")
         }
     }
 
@@ -68,14 +69,14 @@ final class ManagerModel: ObservableObject {
     func markReviewed(_ entry: NeedsReviewEntry, by manager: Student) async {
         do {
             try await API.markReviewed(entryID: entry.id)
-            needsReview.removeAll { $0.id == entry.id }
+            withAnimation(Motion.standard) { needsReview.removeAll { $0.id == entry.id } }
             API.audit(
                 .timeclockReviewed, actor: manager,
                 targetID: entry.homebaseID, targetName: entry.studentName,
                 description: "Marked an auto-fixed timesheet reviewed for \(Format.titleCase(entry.studentName)) (\(entry.date))"
             )
         } catch {
-            notice = "Failed to mark this timesheet reviewed."
+            toast = .error("Failed to mark this timesheet reviewed.")
         }
     }
 }

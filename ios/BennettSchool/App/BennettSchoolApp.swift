@@ -3,6 +3,7 @@ import SwiftUI
 @main
 struct BennettSchoolApp: App {
     @StateObject private var session = AppSession()
+    @StateObject private var toasts = ToastCenter()
 
     var body: some Scene {
         WindowGroup {
@@ -17,7 +18,9 @@ struct BennettSchoolApp: App {
                 RootView()
                 #endif
             }
+            .modifier(ToastHost())
             .environmentObject(session)
+            .environmentObject(toasts)
             .preferredColorScheme(.dark)
             .tint(Theme.blush)
         }
@@ -26,6 +29,17 @@ struct BennettSchoolApp: App {
 
 struct RootView: View {
     @EnvironmentObject private var session: AppSession
+
+    /// Which top-level screen is showing, for animating between them.
+    private var stage: Int {
+        if session.kioskMode { return 0 }
+        switch session.phase {
+        case .restoring: return 1
+        case .signedOut: return 2
+        case .settingPassword: return 3
+        case .signedIn: return 4
+        }
+    }
 
     var body: some View {
         ZStack {
@@ -50,6 +64,8 @@ struct RootView: View {
                 }
             }
         }
+        // Signing in or out, and entering or leaving the kiosk, cross-fade.
+        .animation(Motion.standard, value: stage)
         .task { await session.restore() }
         .alert(
             "Sign in with \(BiometricLogin.kind?.label ?? "biometrics") next time?",

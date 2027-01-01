@@ -6,6 +6,7 @@ struct StudentsListView: View {
     @Binding var selection: Int?
 
     @EnvironmentObject private var session: AppSession
+    @EnvironmentObject private var toasts: ToastCenter
     @AppStorage("roster_sort") private var sortRaw = RosterSort.status.rawValue
     @State private var search = ""
     @State private var bucket: RosterBucket?
@@ -50,6 +51,8 @@ struct StudentsListView: View {
                     }
             }
         }
+        // Rows slide to their new places when the order changes.
+        .animation(Motion.standard, value: sortRaw)
         .searchable(text: $search, prompt: "Search by name")
         .navigationTitle("Students")
         .navigationBarTitleDisplayMode(.inline)
@@ -78,6 +81,7 @@ struct StudentsListView: View {
                     if let kind = BiometricLogin.offeredKind {
                         Button("Turn Off \(kind.label) Sign-In", systemImage: kind.systemImage) {
                             BiometricLogin.disable()
+                            toasts.show(.info("\(kind.label) sign-in is turned off."))
                         }
                     }
                     Button("Sign Out", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
@@ -96,7 +100,7 @@ struct StudentsListView: View {
                 Task { @MainActor in
                     await model.load()
                     selection = saved.homebaseID
-                    model.notice = message
+                    model.toast = .success(message)
                 }
             }
         }
@@ -116,18 +120,21 @@ private struct SummaryRow: View {
             tile(.clockedOut, summary.clockedOut, Theme.muted)
             tile(.notInToday, summary.notClockedIn, Theme.muted)
         }
+        .sensoryFeedback(.selection, trigger: selected)
     }
 
     private func tile(_ bucket: RosterBucket, _ count: Int, _ color: Color) -> some View {
         let isSelected = selected == bucket
         return Button {
-            selected = isSelected ? nil : bucket
+            withAnimation(Motion.standard) { selected = isSelected ? nil : bucket }
         } label: {
             VStack(spacing: 2) {
                 Text("\(count)")
                     .font(.title3.weight(.semibold))
                     .foregroundStyle(color)
                     .monospacedDigit()
+                    .contentTransition(.numericText(value: Double(count)))
+                    .animation(Motion.standard, value: count)
                 Text(bucket.label)
                     .font(.caption2)
                     .foregroundStyle(isSelected ? Theme.cream : Theme.muted)
@@ -146,7 +153,7 @@ private struct SummaryRow: View {
             }
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressScaleButtonStyle())
         .accessibilityElement(children: .combine)
         .accessibilityHint(isSelected ? "Shows all students" : "Shows only these students")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
@@ -168,10 +175,13 @@ private struct StudentRow: View {
                         .font(.body.weight(.medium))
                         .foregroundStyle(Theme.cream)
                         .lineLimit(1)
-                    (Text(group.status.label).foregroundColor(group.status.color)
-                        + Text(" · \(Format.hours(group.percentComplete, precision: 0))%").foregroundColor(Theme.muted))
-                        .font(.footnote)
-                        .lineLimit(1)
+                    HStack(spacing: 6) {
+                        Text(group.status.label)
+                            .font(.footnote)
+                            .foregroundStyle(group.status.color)
+                            .lineLimit(1)
+                        Chip(text: "\(Format.hours(group.percentComplete, precision: 0))%")
+                    }
                 }
                 .layoutPriority(1)
 

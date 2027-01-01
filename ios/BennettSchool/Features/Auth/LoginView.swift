@@ -9,7 +9,9 @@ struct CredentialsForm: View {
     @State private var password = ""
     @State private var error: String?
     @State private var loading = false
+    @State private var rejections = 0
     @FocusState private var focus: Field?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private enum Field { case name, password }
 
@@ -39,6 +41,11 @@ struct CredentialsForm: View {
             .buttonStyle(PrimaryButtonStyle())
             .disabled(loading)
         }
+        .animation(Motion.quick, value: error)
+        // A rejected sign-in shakes the form once.
+        .modifier(Shake(animatableData: reduceMotion ? 0 : CGFloat(rejections)))
+        .animation(.linear(duration: 0.4), value: rejections)
+        .sensoryFeedback(.error, trigger: rejections)
     }
 
     private func run() {
@@ -52,6 +59,7 @@ struct CredentialsForm: View {
                 try await submit(enteredName, enteredPassword)
             } catch {
                 self.error = error.localizedDescription
+                rejections += 1
             }
             password = ""
             loading = false
@@ -73,6 +81,7 @@ struct LoginView: View {
                     .scaledToFit()
                     .frame(maxWidth: 260)
                     .accessibilityLabel("Bennett Cosmetology School")
+                    .appear(0)
 
                 VStack(alignment: .leading, spacing: 18) {
                     Text("Student Portal")
@@ -103,13 +112,16 @@ struct LoginView: View {
                     }
                     ErrorText(message: biometricError)
                 }
+                .animation(Motion.quick, value: biometricError)
                 .card()
+                .appear(1)
 
                 Button("Use this device as the timeclock kiosk") {
                     session.kioskMode = true
                 }
                 .font(.footnote)
                 .foregroundStyle(Theme.muted)
+                .appear(2)
             }
             .frame(maxWidth: Theme.formWidth)
             .padding(24)
